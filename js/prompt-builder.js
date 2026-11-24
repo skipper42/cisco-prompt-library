@@ -1,129 +1,125 @@
 /**
- * Cisco AI Prompt Navigator — Prompt Builder Modal
- * Freeform parameter substitution engine with live preview & dual Webex actions.
+ * Cisco AI Prompt Navigator — Slide-Over Prompt Builder Drawer (blur 60px)
+ * Freeform variable substitution with live highlighted preview & Webex handoff.
  */
 
-import { copyToClipboard, openWebexBot, showToast, WEBEX_BOTS } from './webex.js';
+import { store } from './prompts-store.js';
+import { icon } from './icons.js';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js';
 
 class PromptBuilder {
   constructor() {
     this.currentPrompt = null;
     this.fieldValues = {};
-    this.modalEl = null;
+    this.scrimEl = null;
   }
 
   init() {
-    this.modalEl = document.getElementById('prompt-builder-modal');
-    if (!this.modalEl) return;
+    this.scrimEl = document.getElementById('prompt-builder-drawer');
+    if (!this.scrimEl) return;
 
-    // Close button & scrim listener
-    const closeBtn = document.getElementById('close-builder-btn');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => this.close());
-    }
+    document.getElementById('close-builder-btn')?.addEventListener('click', () => this.close());
 
-    this.modalEl.addEventListener('click', (e) => {
-      if (e.target === this.modalEl) {
-        this.close();
-      }
+    this.scrimEl.addEventListener('click', (e) => {
+      if (e.target === this.scrimEl) this.close();
     });
 
-    // Action button listeners
-    const copyBtn = document.getElementById('builder-copy-btn');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', () => this.handleCopy());
-    }
+    document.getElementById('builder-copy-btn')?.addEventListener('click', () => this.handleCopy());
+    document.getElementById('builder-copy-webex-btn')?.addEventListener('click', () => this.handleCopyAndOpenWebex());
 
-    const copyWebexBtn = document.getElementById('builder-copy-webex-btn');
-    if (copyWebexBtn) {
-      copyWebexBtn.addEventListener('click', () => this.handleCopyAndOpenWebex());
-    }
+    document.getElementById('builder-pin-btn')?.addEventListener('click', () => {
+      if (!this.currentPrompt) return;
+      const pinned = store.togglePin(this.currentPrompt.id);
+      this._syncPinButton(pinned);
+      showToast(pinned ? 'Prompt pinned to favorites.' : 'Prompt unpinned.', 'info', 2000);
+    });
   }
 
-  /**
-   * Opens the builder for a given prompt
-   */
+  isOpen() {
+    return Boolean(this.scrimEl && this.scrimEl.classList.contains('active'));
+  }
+
   open(prompt) {
+    if (!prompt || !this.scrimEl) return;
     this.currentPrompt = prompt;
     this.fieldValues = {};
 
-    // Populate title, category, description, and bot badge
-    document.getElementById('builder-title').textContent = prompt.title;
-    document.getElementById('builder-desc').textContent = prompt.description || '';
+    const botMeta = getBotMeta(prompt.target_bot);
+    const titleEl = document.getElementById('builder-title');
+    const descEl = document.getElementById('builder-desc');
+    const badgeEl = document.getElementById('builder-bot-badge');
+    const emailEl = document.getElementById('builder-bot-email');
 
-    const botKey = prompt.target_bot || 'circuit';
-    const botMeta = WEBEX_BOTS[botKey] || WEBEX_BOTS.circuit;
-    const botBadge = document.getElementById('builder-bot-badge');
-    if (botBadge) {
-      botBadge.className = `bot-badge ${botMeta.badgeClass}`;
-      botBadge.textContent = botMeta.name;
+    if (titleEl) titleEl.textContent = prompt.title;
+    if (descEl) {
+      descEl.textContent = prompt.description || '';
+      descEl.style.display = prompt.description ? 'block' : 'none';
     }
-
-    const botEmailEl = document.getElementById('builder-bot-email');
-    if (botEmailEl) {
-      botEmailEl.textContent = botMeta.email;
+    if (badgeEl) {
+      badgeEl.className = `bot-badge ${botMeta.badgeClass}`;
+      badgeEl.innerHTML = `<span class="bot-dot ${botMeta.dotClass}"></span>${escapeHtml(botMeta.name)}`;
     }
+    if (emailEl) emailEl.textContent = botMeta.email;
 
-    // Parse variables from template
+    this._syncPinButton(store.isPinned(prompt.id));
+
+    // Extract variables from template and merge with any configured field metadata
     const templateVars = this._extractVariables(prompt.template);
-    
-    // Merge configured fields with extracted template variables
-    const fieldsToRender = [];
     const fieldsMap = new Map();
     if (Array.isArray(prompt.fields)) {
-      prompt.fields.forEach(f => fieldsMap.set(f.name, f));
+      prompt.fields.forEach(f => {
+        if (f && f.name) fieldsMap.set(f.name, f);
+      });
     }
 
-    templateVars.forEach(varName => {
+    const fieldsToRender = templateVars.map(varName => {
       const existing = fieldsMap.get(varName);
       if (existing) {
-        fieldsToRender.push(existing);
         this.fieldValues[varName] = existing.default || '';
-      } else {
-        const generated = {
-          name: varName,
-          label: varName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-          placeholder: `Enter ${varName.replace(/_/g, ' ')}...`,
-          default: ''
-        };
-        fieldsToRender.push(generated);
-        this.fieldValues[varName] = '';
+        return existing;
       }
+      this.fieldValues[varName] = '';
+      return {
+        name: varName,
+        label: varName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+        placeholder: `Enter ${varName.replace(/_/g, ' ')}...`,
+        default: ''
+      };
     });
 
-    // Render parameter input fields (Strictly text inputs and textareas — NO dropdowns!)
-    const fieldsContainer = document.getElementById('builder-fields-container');
-    fieldsContainer.innerHTML = '';
+    const container = document.getElementById('builder-fields-container');
+    container.innerHTML = '';
 
     if (fieldsToRender.length === 0) {
-      fieldsContainer.innerHTML = `
-        <div style="font-size: 0.85rem; color: var(--md-sys-color-outline); padding: 0.5rem 0;">
-          This prompt requires no custom variables. You can copy it directly or send it to Webex.
-        </div>
+      container.innerHTML = `
+        <p style="font-size:13px;color:var(--mds-text-muted);padding:4px 0;">
+          No custom variables required. Copy this prompt directly or open Webex to paste it.
+        </p>
       `;
     } else {
-      fieldsToRender.forEach(field => {
+      fieldsToRender.forEach((field, idx) => {
         const group = document.createElement('div');
         group.className = 'form-group';
+        const inputId = `builder-field-${idx}`;
+        const isLong =
+          (field.default && field.default.length > 60) ||
+          /notes|question|threat|context|details|summary|email|agenda|body/i.test(field.name);
 
-        const isLongText = (field.default && field.default.length > 60) || field.name.includes('notes') || field.name.includes('question') || field.name.includes('threat');
-        const inputHtml = isLongText
-          ? `<textarea class="form-textarea" data-var="${field.name}" placeholder="${this._escapeHtml(field.placeholder || '')}" rows="3">${this._escapeHtml(this.fieldValues[field.name])}</textarea>`
-          : `<input type="text" class="form-input" data-var="${field.name}" placeholder="${this._escapeHtml(field.placeholder || '')}" value="${this._escapeHtml(this.fieldValues[field.name])}">`;
+        const controlHtml = isLong
+          ? `<textarea id="${inputId}" class="form-textarea" data-var="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder || '')}" rows="3">${escapeHtml(this.fieldValues[field.name])}</textarea>`
+          : `<input id="${inputId}" type="text" class="form-input" data-var="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder || '')}" value="${escapeHtml(this.fieldValues[field.name])}">`;
 
         group.innerHTML = `
-          <label class="form-label">
-            <span>${this._escapeHtml(field.label)}</span>
-            <span style="font-size: 0.75rem; color: var(--md-sys-color-outline); font-family: var(--md-font-family-mono);">{${field.name}}</span>
+          <label class="form-label" for="${inputId}">
+            <span>${escapeHtml(field.label)}</span>
+            <span class="form-var-code">{${escapeHtml(field.name)}}</span>
           </label>
-          ${inputHtml}
+          ${controlHtml}
         `;
-
-        fieldsContainer.appendChild(group);
+        container.appendChild(group);
       });
 
-      // Bind input events for live preview update
-      fieldsContainer.querySelectorAll('[data-var]').forEach(input => {
+      container.querySelectorAll('[data-var]').forEach(input => {
         input.addEventListener('input', (e) => {
           const varName = e.target.getAttribute('data-var');
           this.fieldValues[varName] = e.target.value;
@@ -132,46 +128,47 @@ class PromptBuilder {
       });
     }
 
-    // Initial Live Preview
     this.updateLivePreview();
+    this.scrimEl.classList.add('active');
+    document.body.style.overflow = 'hidden';
 
-    // Show modal
-    this.modalEl.classList.add('active');
-    if (window.lucide) lucide.createIcons();
+    // Focus first parameter input for fast keyboard workflow
+    const firstInput = container.querySelector('input, textarea');
+    if (firstInput) setTimeout(() => firstInput.focus(), 180);
   }
 
   close() {
-    if (this.modalEl) {
-      this.modalEl.classList.remove('active');
-    }
+    if (!this.scrimEl) return;
+    this.scrimEl.classList.remove('active');
+    document.body.style.overflow = '';
     this.currentPrompt = null;
   }
 
-  /**
-   * Replaces variables in the prompt template with current input values.
-   * If asHtml is true, wraps replaced variables in a glowing highlight tag.
-   */
+  _syncPinButton(pinned) {
+    const pinBtn = document.getElementById('builder-pin-btn');
+    if (!pinBtn) return;
+    pinBtn.classList.toggle('pinned', pinned);
+    pinBtn.title = pinned ? 'Unpin prompt' : 'Pin prompt';
+    pinBtn.setAttribute('aria-pressed', String(pinned));
+    pinBtn.innerHTML = icon('star', 17, '', pinned ? 'currentColor' : 'none');
+  }
+
   getGeneratedPromptText(asHtml = false) {
     if (!this.currentPrompt || !this.currentPrompt.template) return '';
     let result = this.currentPrompt.template;
 
     if (asHtml) {
-      // First escape the base template to prevent XSS
-      result = this._escapeHtml(result);
-
-      // Now substitute highlighted spans
+      result = escapeHtml(result);
       for (const [key, val] of Object.entries(this.fieldValues)) {
-        const hasVal = val && val.trim() !== '';
-        const displayVal = hasVal ? this._escapeHtml(val) : `{${key}}`;
+        const hasVal = Boolean(val && val.trim() !== '');
+        const displayVal = hasVal ? escapeHtml(val) : `{${key}}`;
         const cls = hasVal ? 'var-highlight' : 'var-highlight var-empty';
-        const replacement = `<span class="${cls}">${displayVal}</span>`;
         const regex = new RegExp(`\\{${key}\\}`, 'g');
-        result = result.replace(regex, replacement);
+        result = result.replace(regex, `<span class="${cls}">${displayVal}</span>`);
       }
       return result;
     }
 
-    // Plain text mode for clipboard copying
     for (const [key, val] of Object.entries(this.fieldValues)) {
       const replacement = val && val.trim() !== '' ? val : `{${key}}`;
       const regex = new RegExp(`\\{${key}\\}`, 'g');
@@ -188,42 +185,25 @@ class PromptBuilder {
   }
 
   async handleCopy() {
-    const text = this.getGeneratedPromptText(false);
-    const success = await copyToClipboard(text);
-    if (success) {
-      showToast('Prompt copied to clipboard!', 'success');
-    } else {
-      showToast('Failed to copy to clipboard', 'error');
-    }
+    const ok = await copyToClipboard(this.getGeneratedPromptText(false));
+    showToast(ok ? 'Prompt copied to clipboard.' : 'Failed to copy to clipboard.', ok ? 'success' : 'error');
   }
 
   async handleCopyAndOpenWebex() {
-    const text = this.getGeneratedPromptText(false);
-    await copyToClipboard(text);
     if (!this.currentPrompt) return;
-    const botKey = this.currentPrompt.target_bot || 'circuit';
-    const botMeta = WEBEX_BOTS[botKey] || WEBEX_BOTS.circuit;
-    openWebexBot(botKey);
-    showToast(`Copied! Opening Webex with ${botMeta.name} — hit Paste (Ctrl+V)`, 'success', 4000);
+    await copyToClipboard(this.getGeneratedPromptText(false));
+    const botMeta = getBotMeta(this.currentPrompt.target_bot);
+    openWebexBot(this.currentPrompt.target_bot);
+    showToast(`Copied! Opening Webex (${botMeta.name}) — press Paste`, 'success', 3800);
   }
 
   _extractVariables(template) {
     if (!template) return [];
     const matches = template.match(/\{([a-zA-Z0-9_]+)\}/g);
     if (!matches) return [];
-    const vars = new Set();
-    matches.forEach(m => vars.add(m.replace(/[{}]/g, '')));
-    return Array.from(vars);
-  }
-
-  _escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+    const seen = new Set();
+    matches.forEach(m => seen.add(m.slice(1, -1)));
+    return Array.from(seen);
   }
 }
 

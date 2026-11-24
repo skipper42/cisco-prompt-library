@@ -2,481 +2,468 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <title>Cisco AI Prompt Navigator — Circuit &amp; My Agent</title>
-  
-  <!-- Early Theme Bootstrapper to prevent FOUC -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Cisco AI Prompt Navigator</title>
+  <meta name="description" content="Curated prompt navigator for Cisco Circuit AI Chat and My Agent Webex bots.">
+
+  <!-- Unified early theme bootstrapper (prevents FOUC) -->
   <script>
     (function() {
-      const savedTheme = localStorage.getItem('cisco_prompts_theme') || 'dark';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      if (savedTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
+      var t = localStorage.getItem('cisco_prompts_theme_v1') || localStorage.getItem('cisco_prompts_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark', t === 'dark');
+      document.documentElement.classList.toggle('light', t === 'light');
     })();
   </script>
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Inter & JetBrains Mono Typography -->
+  <!-- Typography (progressive enhancement; falls back immediately to system stack) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  
-  <!-- Lucide Vector Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Tailwind Configuration -->
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            cisco: {
-              blue: '#049fd9',
-              cyan: '#00bceb',
-              navy: '#08162b',
-              deep: '#020617',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Cisco Magnetic / OneCD Dual-Theme Foundation & App Styles -->
+  <link rel="stylesheet" href="styles/magnetic-onecd-theme.css">
+  <link rel="stylesheet" href="styles/app.css">
 
-  <!-- Modern SaaS Design Tokens & Stylesheet -->
-  <link rel="stylesheet" href="styles/m3-tokens.css">
-  <link rel="stylesheet" href="styles/main.css">
-  
-  <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="assets/cisco-logo.svg">
+  <!-- Custom Domain SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen selection:bg-cyan-500 selection:text-slate-950 flex flex-col relative overflow-x-hidden transition-colors duration-200">
+<body class="mds-canvas">
+  <!-- 3-Layer Cisco OneCD Top-Left Atmospheric Glow -->
+  <div class="mds-glow-layer" aria-hidden="true"></div>
 
-  <!-- Ambient Focal Background Glows -->
-  <div class="ambient-glow -top-32 left-1/2 -translate-x-1/2 w-[850px] h-[340px] blur-[120px]"></div>
-  <div class="ambient-glow top-[500px] -right-24 w-[450px] h-[300px] blur-[140px] opacity-40"></div>
-
-  <!-- 1. Sticky Glassmorphic Navbar -->
-  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      
-      <!-- Brand & Home Button -->
-      <div class="flex items-center gap-3 cursor-pointer select-none group" id="brand-home-btn" title="Cisco AI Prompt Navigator">
-        <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shadow-sm group-hover:scale-105 transition-transform">
-          <img src="assets/cisco-logo.svg" alt="Cisco" class="w-5 h-5 filter brightness-110 dark:brightness-125" onerror="this.src='assets/cisco-logo.png'">
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-              Prompt <span class="text-cyan-600 dark:text-cyan-400">Navigator</span>
-            </span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20 font-mono font-medium hidden sm:inline-block">
-              v4.2 • 104 Curated
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden md:block">Circuit AI Chat &amp; My Agent Protocol</p>
-        </div>
-      </div>
-
-      <!-- Center Search Input -->
-      <div class="flex-1 max-w-md mx-2 sm:mx-4">
-        <div class="relative flex items-center">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 pointer-events-none"></i>
-          <input 
-            type="text" 
-            id="global-search-input" 
-            placeholder="Search 104 prompts, roles, tags, or tools..." 
-            autocomplete="off"
-            class="w-full bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:bg-white dark:focus:bg-slate-900 transition-all font-sans"
-          >
-          <button id="clear-search-btn" class="absolute right-2.5 p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-white rounded-md transition-colors hidden" title="Clear search">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Header Action Controls -->
-      <div class="flex items-center gap-2">
-        <button id="restart-wizard-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/10 text-xs font-semibold transition-all hover:-translate-y-0.5" title="Restart Onboarding Wizard">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400"></i>
-          <span class="hidden sm:inline">Onboarding</span>
+  <div class="app-shell">
+    <!-- 1. 60px Frosted Top Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span data-icon="menu" data-size="18"></span>
         </button>
 
-        <button id="manage-db-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/10 text-xs font-semibold transition-all hover:-translate-y-0.5" title="Manage Prompt Library (CRUD, Import, Export)">
-          <i data-lucide="database" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
-          <span class="hidden md:inline">Library</span>
-        </button>
-
-        <button id="theme-toggle-btn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors" title="Toggle Theme (Dark / Light)">
-          <span id="theme-icon">
-            <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+        <button id="brand-home-btn" class="brand-btn" type="button" title="Go to Spotlight">
+          <span class="brand-mark">
+            <img src="assets/cisco-logo.svg" alt="Cisco" width="24" height="13" onerror="this.src='assets/cisco-logo.png'">
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">Prompt Navigator</span>
+            <span class="brand-sub">Circuit AI &amp; My Agent</span>
           </span>
         </button>
       </div>
-    </div>
-  </header>
 
-  <!-- Main Application Body -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
-
-    <!-- 2. Hero / Mode Banner -->
-    <section class="relative p-6 sm:p-8 rounded-3xl bg-white/80 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/10 overflow-hidden shadow-sm dark:shadow-2xl transition-all">
-      <div class="absolute -top-24 -right-24 w-80 h-80 bg-cyan-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-      
-      <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div class="max-w-2xl">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20 mb-3">
-            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-            <span>Zero Friction • Verified Webex Protocol Handoff</span>
-          </div>
-          <h1 id="mode-banner-title" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-2 leading-tight">
-            Account Executive &amp; Sales Spotlight
-          </h1>
-          <p id="mode-banner-desc" class="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed max-w-xl">
-            Curated high-leverage prompts for deal velocity, MBR insights, Cisco Ready inventory, inbox triage, and CCW discounts.
-          </p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          <button id="banner-switch-mode-btn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs sm:text-sm font-bold transition-all hover:shadow-lg hover:shadow-cyan-500/25">
-            <i data-lucide="layers" class="w-4 h-4"></i>
-            <span id="banner-switch-mode-text">Explore All Cisco Roles</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Filter Bar (Bot Toggles & Role Chips) -->
-    <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-white/5">
-        
-        <!-- Bot Selectors -->
-        <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span class="text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider font-semibold mr-1">Target AI Bot:</span>
-          <button class="bot-pill active" data-bot="all">
-            <span class="dot"></span>
-            <span>All Bots</span>
-          </button>
-          <button class="bot-pill" data-bot="circuit">
-            <span class="dot"></span>
-            <span>Circuit AI Chat</span>
-            <span class="text-[10px] opacity-75 font-mono">(@webex.bot)</span>
-          </button>
-          <button class="bot-pill" data-bot="my_agent">
-            <span class="dot"></span>
-            <span>My Agent</span>
-            <span class="text-[10px] opacity-75 font-mono">(@webex.bot)</span>
-          </button>
-        </div>
-
-        <!-- Meta Results Counter -->
-        <div class="flex items-center gap-2 font-mono text-xs text-slate-600 dark:text-slate-400">
-          <span class="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span>
-          <span id="results-count-meta">Showing 12 prompts</span>
-        </div>
+      <!-- Single Global Search Pill -->
+      <div class="topbar-search" role="search">
+        <span class="search-icon" data-icon="search" data-size="15"></span>
+        <input
+          type="text"
+          id="global-search-input"
+          class="search-input"
+          placeholder="Search prompts, roles, connectors, or tags..."
+          autocomplete="off"
+          aria-label="Search prompts"
+        >
+        <button id="clear-search-btn" class="search-clear-btn" type="button" title="Clear search" aria-label="Clear search">
+          <span data-icon="x" data-size="13"></span>
+        </button>
+        <span class="search-kbd" aria-hidden="true">⌘K</span>
       </div>
 
-      <!-- Dynamic Role Filter Chips -->
-      <div id="role-chips-container" class="flex flex-wrap items-center gap-2 overflow-x-auto py-1">
-        <!-- Populated via app.js -->
-      </div>
-    </section>
-
-    <!-- 4. Prompts Bento Grid -->
-    <section>
-      <div id="prompts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <!-- Populated dynamically via app.js -->
-      </div>
-    </section>
-
-  </main>
-
-  <!-- 5. Modern SaaS Footer -->
-  <footer class="border-t border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-slate-950/80 backdrop-blur-md py-6 mt-12 text-center text-xs text-slate-500 dark:text-slate-400">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-2">
-        <img src="assets/cisco-logo.svg" alt="Cisco" class="w-4 h-4 filter brightness-100 dark:brightness-125">
-        <span>Cisco AI Prompt Navigator • Internal Employee Acceleration</span>
-      </div>
-      <p class="font-mono text-[11px] text-slate-500">
-        Enterprise Security Palette • Electric Cyan (#00bceb) • Dual-Theme Architecture
-      </p>
-    </div>
-  </footer>
-
-  <!-- 6. Onboarding Wizard Modal -->
-  <div id="wizard-modal" class="modal-scrim">
-    <div class="modal-container p-6 sm:p-8 relative">
-      <div class="text-center max-w-md mx-auto mb-6">
-        <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mx-auto mb-4 shadow-lg shadow-cyan-500/10">
-          <i data-lucide="compass" class="w-6 h-6"></i>
-        </div>
-        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-2">Welcome to Cisco Prompt Navigator</h2>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Select your primary mode to tailor the AI prompt catalog to your daily workflows:
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        <!-- Account Executive Option -->
-        <div id="wizard-opt-ae" class="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-50/50 dark:hover:bg-slate-900 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-cyan-500/10 flex flex-col justify-between">
-          <div>
-            <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400 mb-3 group-hover:scale-110 transition-transform">
-              <i data-lucide="briefcase" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1">Account Executive / Sales</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Curated top 12 high-impact prompts for CCW deals, MBR prep, Cisco Ready install base, and PTO catchup.
-            </p>
-          </div>
-          <div class="pt-4 mt-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs font-semibold text-cyan-600 dark:text-cyan-400">
-            <span>Launch AE Spotlight</span>
-            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
-          </div>
-        </div>
-
-        <!-- All Roles Option -->
-        <div id="wizard-opt-all" class="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 hover:border-cyan-500 hover:bg-slate-100/60 dark:hover:bg-slate-900 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between">
-          <div>
-            <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300 mb-3 group-hover:scale-110 transition-transform">
-              <i data-lucide="users" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1">Full Employee Catalog</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Explore 104 curated prompts across Workplace Productivity, Marketing, Finance, HR, and Leadership.
-            </p>
-          </div>
-          <div class="pt-4 mt-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <span>Browse Full Library</span>
-            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="text-center text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-        You can switch views anytime using the top navigation bar.
-      </div>
-    </div>
-  </div>
-
-  <!-- 7. Prompt Builder Modal -->
-  <div id="prompt-builder-modal" class="modal-scrim">
-    <div class="modal-container modal-wide">
-      
-      <!-- Modal Header -->
-      <div class="modal-header">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
-            <i data-lucide="sliders" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 id="builder-title" class="modal-title font-bold text-base text-slate-900 dark:text-white">Customize Prompt</h3>
-              <span id="builder-bot-badge" class="bot-pill active text-[10px] py-0.5 px-2">Circuit</span>
-            </div>
-            <p id="builder-bot-email" class="text-[11px] font-mono text-cyan-600 dark:text-cyan-400 mt-0.5">enterprise-chat-ai@webex.bot</p>
-          </div>
-        </div>
-        <button id="close-builder-btn" class="btn-close-modal" title="Close Prompt Builder">
-          <i data-lucide="x" class="w-5 h-5"></i>
+      <div class="topbar-actions">
+        <button id="restart-wizard-btn" class="icon-btn" type="button" title="Switch Workspace Mode">
+          <span data-icon="compass" data-size="16"></span>
+          <span class="icon-btn-label">Mode</span>
+        </button>
+        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Dark / Light Theme">
+          <span id="theme-icon" data-icon="sun" data-size="16"></span>
         </button>
       </div>
+    </header>
 
-      <!-- Modal Body (Two-Column Layout) -->
-      <div class="modal-body space-y-4">
-        <p id="builder-desc" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pb-3 border-b border-slate-200 dark:border-white/5">
-          Fill in the freeform variables below. The prompt preview updates in real time with glowing indicators.
-        </p>
+    <!-- 2. Workspace Shell: Hybrid Collapsible Left Rail + Main Canvas -->
+    <div class="workspace-shell" id="workspace-shell">
+      <div class="rail-backdrop" id="rail-backdrop"></div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-1">
-          <!-- Left: Freeform Variables -->
-          <div class="lg:col-span-6 space-y-3">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400 flex items-center gap-1.5 mb-2">
-              <i data-lucide="edit-3" class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400"></i>
-              Input Parameters
-            </h4>
-            <div id="builder-fields-container" class="space-y-3">
-              <!-- Populated dynamically via prompt-builder.js -->
+      <aside class="left-rail" id="left-rail" aria-label="Primary navigation">
+        <nav class="rail-nav">
+          <div class="rail-section-label">Workspace</div>
+
+          <button class="rail-item" type="button" data-nav="spotlight" id="nav-spotlight">
+            <span class="rail-item-icon" data-icon="briefcase" data-size="17"></span>
+            <span class="rail-item-label">Spotlight</span>
+            <span class="rail-item-count" id="count-spotlight">0</span>
+          </button>
+
+          <button class="rail-item" type="button" data-nav="catalog" id="nav-catalog" aria-expanded="true">
+            <span class="rail-item-icon" data-icon="layers" data-size="17"></span>
+            <span class="rail-item-label">Catalog</span>
+            <span class="rail-item-count" id="count-all">0</span>
+            <span class="rail-chevron" data-icon="chevronDown" data-size="14"></span>
+          </button>
+
+          <!-- Inline Nested Role Accordion (visible when expanded) -->
+          <div class="mds-rail-subnav" id="rail-catalog-subnav" role="group" aria-label="Cisco Roles">
+            <!-- Populated dynamically by app.js -->
+          </div>
+
+          <button class="rail-item" type="button" data-nav="pinned" id="nav-pinned">
+            <span class="rail-item-icon" data-icon="star" data-size="17"></span>
+            <span class="rail-item-label">Pinned</span>
+            <span class="rail-item-count" id="count-pinned">0</span>
+          </button>
+
+          <div class="rail-divider" role="separator"></div>
+          <div class="rail-section-label">Manage</div>
+
+          <button class="rail-item" type="button" data-nav="library" id="nav-library">
+            <span class="rail-item-icon" data-icon="database" data-size="17"></span>
+            <span class="rail-item-label">Library</span>
+            <span class="rail-item-count" id="count-library">0</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <button id="rail-collapse-btn" class="rail-collapse-btn" type="button" title="Collapse navigation rail" aria-label="Collapse navigation rail">
+            <span class="rail-collapse-text">Collapse Rail</span>
+            <span id="rail-collapse-icon" data-icon="panelLeftClose" data-size="16"></span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Collapsed Rail Floating SCC Flyout Menu -->
+      <div class="mds-rail-flyout" id="rail-catalog-flyout" role="menu" aria-label="Catalog roles">
+        <div class="flyout-title">Prompt Catalog</div>
+        <div class="flyout-list" id="rail-flyout-list">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </div>
+
+      <!-- 3. Main Content Canvas -->
+      <main class="main-canvas">
+        <!-- Catalog / Spotlight / Pinned View -->
+        <section class="view-panel" id="view-catalog">
+          <div class="view-header">
+            <div>
+              <div class="view-title-row">
+                <h1 class="view-title" id="view-title">Account Executive Spotlight</h1>
+                <span class="count-pill" id="results-count-meta">0 prompts</span>
+              </div>
+              <p class="view-subtitle" id="view-subtitle">High-leverage prompts for deal velocity, MBR prep, Cisco Ready inventory, and inbox triage.</p>
             </div>
           </div>
 
-          <!-- Right: Live Syntax-Highlighted Preview -->
-          <div class="lg:col-span-6 flex flex-col">
-            <div class="flex items-center justify-between mb-2">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400 flex items-center gap-1.5">
-                <i data-lucide="eye" class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400"></i>
-                Live Prompt Preview
-              </h4>
-              <span class="text-[10px] font-mono text-amber-500 dark:text-amber-400">Yellow = Active Variable</span>
-            </div>
-            <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 border border-slate-800 dark:border-white/10 flex-1 min-h-[220px] max-h-[360px] overflow-y-auto">
-              <div id="builder-preview-text" class="font-mono text-xs leading-relaxed text-slate-200 whitespace-pre-wrap select-text">
-                <!-- Populated dynamically -->
+          <!-- Single Compact Toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <div class="segmented-pills" role="group" aria-label="Filter by AI Bot">
+                <button class="seg-pill active" type="button" data-bot="all">All Bots</button>
+                <button class="seg-pill" type="button" data-bot="circuit">
+                  <span class="bot-dot bot-dot--circuit"></span>
+                  Circuit AI
+                </button>
+                <button class="seg-pill" type="button" data-bot="my_agent">
+                  <span class="bot-dot bot-dot--agent"></span>
+                  My Agent
+                </button>
               </div>
             </div>
+
+            <div class="toolbar-group">
+              <div class="filters-anchor">
+                <button id="filters-popover-btn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="filters-popover">
+                  <span data-icon="filter" data-size="14"></span>
+                  <span>Filters</span>
+                  <span class="filter-badge" id="filters-active-badge"></span>
+                </button>
+
+                <!-- Frosted Filters Popover -->
+                <div id="filters-popover" class="mds-popover filters-popover" role="dialog" aria-label="Additional filters">
+                  <div class="popover-header">
+                    <span class="popover-title">Refine Catalog</span>
+                    <button id="popover-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+                  </div>
+
+                  <div class="popover-section">
+                    <label class="popover-label" for="category-filter-select">Category</label>
+                    <select id="category-filter-select" class="form-select">
+                      <option value="all">All Categories</option>
+                    </select>
+                  </div>
+
+                  <div class="popover-section">
+                    <span class="popover-label">Connectors &amp; Tools</span>
+                    <div id="connector-filter-grid" class="connector-filter-grid">
+                      <!-- Populated dynamically by app.js -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button id="toolbar-reset-btn" class="btn btn-ghost btn-sm" type="button" hidden>
+                <span data-icon="rotateCcw" data-size="13"></span>
+                <span>Reset</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Modal Footer Action Buttons -->
-      <div class="modal-footer">
-        <button id="builder-copy-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-semibold border border-slate-200 dark:border-white/10 transition-colors">
-          <i data-lucide="copy" class="w-4 h-4"></i>
-          <span>Copy to Clipboard</span>
-        </button>
-        <button id="builder-copy-webex-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-all hover:shadow-lg hover:shadow-cyan-500/25">
-          <i data-lucide="send" class="w-4 h-4"></i>
-          <span>Copy &amp; Open Webex Chat</span>
-        </button>
-      </div>
+          <!-- Dismissible Active Filter Chips -->
+          <div class="active-filters-bar" id="active-filters-bar"></div>
 
+          <!-- Prompt Cards Grid -->
+          <div class="prompts-grid" id="prompts-grid"></div>
+        </section>
+
+        <!-- Dedicated Library Manager View -->
+        <section class="view-panel" id="view-library" hidden>
+          <div class="view-header">
+            <div>
+              <div class="view-title-row">
+                <h1 class="view-title">Prompt Library Manager</h1>
+                <span class="count-pill" id="db-stats-badge">0 prompts</span>
+              </div>
+              <p class="view-subtitle">Create, edit, export, or import custom prompts saved to browser storage.</p>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <button id="db-add-new-btn" class="btn btn-primary btn-sm" type="button">
+                <span data-icon="plus" data-size="14"></span>
+                <span>Add Prompt</span>
+              </button>
+              <button id="db-export-btn" class="btn btn-secondary btn-sm" type="button">
+                <span data-icon="download" data-size="14"></span>
+                <span>Export JSON</span>
+              </button>
+              <button id="db-import-btn" class="btn btn-secondary btn-sm" type="button">
+                <span data-icon="upload" data-size="14"></span>
+                <span>Import JSON</span>
+              </button>
+              <input type="file" id="db-import-file" accept=".json" hidden>
+            </div>
+
+            <div class="toolbar-group">
+              <button id="db-reset-btn" class="btn btn-danger-ghost btn-sm" type="button" title="Restore factory curated prompts">
+                <span data-icon="rotateCcw" data-size="14"></span>
+                <span>Reset Defaults</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mds-card table-card">
+            <div class="table-scroll">
+              <table class="mds-table">
+                <thead>
+                  <tr>
+                    <th>Prompt</th>
+                    <th>Role</th>
+                    <th>Bot</th>
+                    <th>Connectors</th>
+                    <th style="text-align:right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="db-table-body">
+                  <!-- Populated dynamically by editor.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <!-- 8. Manage Library Modal (CRUD Manager) -->
-  <div id="manage-db-modal" class="modal-scrim">
-    <div class="modal-container modal-wide">
-      
-      <!-- Modal Header -->
+  <!-- 4. First-Visit Magnetic Onboarding Picker Modal -->
+  <div id="wizard-modal" class="modal-scrim" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+    <div class="mds-modal modal-box">
       <div class="modal-header">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300">
-            <i data-lucide="database" class="w-5 h-5 text-cyan-600 dark:text-cyan-400"></i>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="brand-mark" style="width:32px;height:32px;">
+            <img src="assets/cisco-logo.svg" alt="Cisco" width="20" height="11" onerror="this.src='assets/cisco-logo.png'">
+          </span>
+          <h2 id="wizard-title" class="modal-title">Choose Your Starting Workspace</h2>
+        </div>
+        <button id="close-wizard-btn" class="btn btn-ghost btn-icon-only" type="button" aria-label="Close modal">
+          <span data-icon="x" data-size="17"></span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="onboarding-intro">Select a starting view for Cisco Circuit AI Chat and My Agent. You can switch views anytime from the left navigation rail.</p>
+        <div class="onboarding-grid">
+          <button id="wizard-opt-ae" class="mds-card mds-card--bar mds-card--interactive onboarding-card" type="button" style="--mds-card-bar: var(--mds-bar-blue);">
+            <div>
+              <div class="onboarding-icon" data-icon="briefcase" data-size="19"></div>
+              <h3>Account Executive Spotlight</h3>
+              <p id="wizard-ae-desc">Top curated prompts for CCW deal justifications, MBR prep, Cisco Ready inventory, and inbox triage.</p>
+            </div>
+            <div class="onboarding-cta">
+              <span id="wizard-ae-cta">Open AE Spotlight</span>
+              <span data-icon="arrowRight" data-size="15"></span>
+            </div>
+          </button>
+
+          <button id="wizard-opt-all" class="mds-card mds-card--bar mds-card--interactive onboarding-card" type="button" style="--mds-card-bar: var(--mds-bar-ai);">
+            <div>
+              <div class="onboarding-icon" data-icon="users" data-size="19"></div>
+              <h3>Full Workforce Catalog</h3>
+              <p id="wizard-all-desc">Browse every curated prompt across Workplace Productivity, Sales, People Leaders, Finance, and Marketing.</p>
+            </div>
+            <div class="onboarding-cta">
+              <span id="wizard-all-cta">Browse Full Catalog</span>
+              <span data-icon="arrowRight" data-size="15"></span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Prompt Builder Slide-Over Drawer (blur 60px) -->
+  <div id="prompt-builder-drawer" class="drawer-scrim" role="dialog" aria-modal="true" aria-labelledby="builder-title">
+    <div class="mds-drawer builder-drawer">
+      <div class="drawer-header">
+        <div class="drawer-title-wrap">
+          <div class="drawer-meta-row">
+            <span id="builder-bot-badge" class="bot-badge bot-badge--circuit">Circuit AI</span>
+            <span id="builder-bot-email" class="drawer-bot-email">enterprise-chat-ai@webex.bot</span>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="modal-title font-bold text-base text-slate-900 dark:text-white">Prompt Library Database</h3>
-              <span id="db-stats-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/5">
-                104 Prompts
+          <h2 id="builder-title" class="drawer-title">Customize Prompt</h2>
+        </div>
+
+        <div class="drawer-header-actions">
+          <button id="builder-pin-btn" class="pin-btn" type="button" title="Pin prompt" aria-label="Pin prompt">
+            <span data-icon="star" data-size="17"></span>
+          </button>
+          <button id="close-builder-btn" class="btn btn-ghost btn-icon-only" type="button" title="Close (Esc)" aria-label="Close drawer">
+            <span data-icon="x" data-size="18"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <p id="builder-desc" class="drawer-desc"></p>
+
+        <div class="builder-split">
+          <div class="builder-col">
+            <div class="builder-col-header">
+              <span class="builder-col-title">
+                <span data-icon="sliders" data-size="13"></span>
+                Parameters
               </span>
             </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Add, edit, export, or import custom prompts into persistent local storage</p>
+            <div id="builder-fields-container"></div>
+          </div>
+
+          <div class="builder-col">
+            <div class="builder-col-header">
+              <span class="builder-col-title">
+                <span data-icon="eye" data-size="13"></span>
+                Live Preview
+              </span>
+              <span class="preview-legend">Amber = filled · Dashed = empty</span>
+            </div>
+            <div id="builder-preview-text" class="preview-surface"></div>
           </div>
         </div>
-        <button id="close-manage-db-btn" class="btn-close-modal" title="Close Library Manager">
-          <i data-lucide="x" class="w-5 h-5"></i>
+      </div>
+
+      <div class="drawer-footer">
+        <button id="builder-copy-btn" class="btn btn-secondary" type="button">
+          <span data-icon="copy" data-size="14"></span>
+          <span>Copy Prompt</span>
+        </button>
+        <button id="builder-copy-webex-btn" class="btn btn-primary" type="button">
+          <span data-icon="send" data-size="14"></span>
+          <span>Copy &amp; Open Webex</span>
         </button>
       </div>
-
-      <!-- Modal Action Strip -->
-      <div class="p-4 border-b border-slate-200 dark:border-white/5 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950/40">
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="db-add-new-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-colors">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Add Prompt</span>
-          </button>
-          <button id="db-export-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-colors">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Export JSON</span>
-          </button>
-          <button id="db-import-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-white/10 transition-colors">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Import JSON</span>
-          </button>
-          <input type="file" id="db-import-file" accept=".json" class="hidden">
-        </div>
-
-        <div class="flex items-center gap-2">
-          <input type="text" id="db-search-input" placeholder="Search database..." class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-1 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 font-mono w-48 focus:outline-none focus:border-cyan-500">
-          <button id="db-reset-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium transition-colors" title="Reset all changes to factory default curated prompts">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span>Reset Defaults</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Table Container -->
-      <div class="modal-body p-0 overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-100 dark:bg-slate-950/80 text-slate-600 dark:text-slate-400 uppercase font-mono text-[11px] border-b border-slate-200 dark:border-white/5">
-            <tr>
-              <th class="py-3 px-4">Prompt Title &amp; Category</th>
-              <th class="py-3 px-4">Role Scope</th>
-              <th class="py-3 px-4">Target Bot</th>
-              <th class="py-3 px-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="db-table-body" class="divide-y divide-slate-200 dark:divide-white/5">
-            <!-- Populated via editor.js -->
-          </tbody>
-        </table>
-      </div>
-
     </div>
   </div>
 
-  <!-- 9. Edit/Add Prompt Modal -->
-  <div id="edit-prompt-modal" class="modal-scrim">
-    <div class="modal-container">
+  <!-- 6. Add / Edit Prompt Modal -->
+  <div id="edit-prompt-modal" class="modal-scrim" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="mds-modal modal-box">
       <div class="modal-header">
-        <h3 id="edit-modal-title" class="modal-title font-bold text-base text-slate-900 dark:text-white">Add New Prompt</h3>
-        <button id="close-edit-prompt-btn" class="btn-close-modal">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <h2 id="edit-modal-title" class="modal-title">Add Prompt</h2>
+        <button id="close-edit-prompt-btn" class="btn btn-ghost btn-icon-only" type="button" aria-label="Close modal">
+          <span data-icon="x" data-size="17"></span>
         </button>
       </div>
 
-      <form id="edit-prompt-form">
-        <div class="modal-body space-y-3">
+      <form id="edit-prompt-form" style="display:flex;flex-direction:column;min-height:0;flex:1;">
+        <div class="modal-body">
           <div class="form-group">
-            <label class="form-label">Prompt Title</label>
-            <input type="text" id="edit-prompt-title" class="form-input" required placeholder="e.g. Account 360 Briefing">
+            <label class="form-label" for="edit-prompt-title">Prompt Title</label>
+            <input type="text" id="edit-prompt-title" class="form-input" required placeholder="e.g. Account 360 Executive Brief">
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="form-grid-2">
             <div class="form-group">
-              <label class="form-label">Role Scope</label>
+              <label class="form-label" for="edit-prompt-role">Role</label>
               <select id="edit-prompt-role" class="form-select">
-                <option value="Workplace Productivity (Everyone)">Workplace Productivity</option>
+                <option value="Account Executive Spotlight">Account Executive Spotlight</option>
+                <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
                 <option value="Sales & Renewals">Sales &amp; Renewals</option>
                 <option value="People Leaders & HR">People Leaders &amp; HR</option>
-                <option value="Marketing & Communications">Marketing &amp; Communications</option>
-                <option value="Finance & Legal">Finance &amp; Legal</option>
-                <option value="Account Executive Spotlight">Account Executive Spotlight</option>
+                <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
+                <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
               </select>
             </div>
+
             <div class="form-group">
-              <label class="form-label">Category</label>
-              <input type="text" id="edit-prompt-category" class="form-input" placeholder="e.g. Sales, Email">
+              <label class="form-label" for="edit-prompt-category">Category</label>
+              <input type="text" id="edit-prompt-category" class="form-input" placeholder="e.g. Deals & Commercials">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="edit-prompt-bot">Target Bot</label>
+              <select id="edit-prompt-bot" class="form-select">
+                <option value="circuit">Circuit AI (enterprise-chat-ai@webex.bot)</option>
+                <option value="my_agent">My Agent (circuitpulse@webex.bot)</option>
+                <option value="both">Both Bots</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="edit-prompt-connectors">Connectors (comma-separated)</label>
+              <input type="text" id="edit-prompt-connectors" class="form-input" placeholder="Outlook, Webex, Salesforce">
             </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Target Bot</label>
-            <select id="edit-prompt-bot" class="form-select">
-              <option value="circuit">Circuit AI Chat (enterprise-chat-ai@webex.bot)</option>
-              <option value="my_agent">My Agent (circuitpulse@webex.bot)</option>
-              <option value="both">Both Bots</option>
-            </select>
+            <label class="form-label" for="edit-prompt-desc">Description</label>
+            <input type="text" id="edit-prompt-desc" class="form-input" placeholder="Concise summary of what this prompt delivers">
           </div>
 
           <div class="form-group">
-            <label class="form-label">Description</label>
-            <input type="text" id="edit-prompt-desc" class="form-input" placeholder="Brief summary of what this prompt accomplishes">
+            <label class="form-label" for="edit-prompt-template">
+              <span>Prompt Template</span>
+              <span class="form-var-code">Use {variable_name} placeholders</span>
+            </label>
+            <textarea id="edit-prompt-template" class="form-textarea mono" rows="5" required placeholder="Prepare an executive brief for {customer_name} covering {timeframe}..."></textarea>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">Prompt Template ({variable_name} syntax)</label>
-            <textarea id="edit-prompt-template" class="form-textarea" rows="4" required placeholder="You are a Cisco AI Assistant. Analyze {customer_name} deal..."></textarea>
-          </div>
+          <div class="form-grid-2" style="align-items:center;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="edit-prompt-tags">Tags (comma-separated)</label>
+              <input type="text" id="edit-prompt-tags" class="form-input" placeholder="sales, renewals, cisco-ready">
+            </div>
 
-          <div class="form-group">
-            <label class="form-label">Tags (comma-separated)</label>
-            <input type="text" id="edit-prompt-tags" class="form-input" placeholder="sales, renewals, cisco-ready">
+            <div class="form-group" style="margin-bottom:0;padding-top:18px;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="edit-prompt-ae">
+                <span>Include in AE Spotlight</span>
+              </label>
+            </div>
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-colors">
-            <i data-lucide="check" class="w-4 h-4"></i>
+          <button id="cancel-edit-prompt-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <span data-icon="check" data-size="14"></span>
             <span>Save Prompt</span>
           </button>
         </div>
@@ -484,10 +471,10 @@
     </div>
   </div>
 
-  <!-- 10. Toast Container -->
-  <div id="toast-container" class="toast-container"></div>
+  <!-- 7. Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- 11. Application Logic -->
+  <!-- 8. Application Module -->
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

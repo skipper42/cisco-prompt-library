@@ -1,414 +1,786 @@
 /**
- * Cisco AI Prompt Navigator — Main App Controller
- * Orchestrates wizard, filters, card rendering, and theme management with Full Dual-Theme Support.
+ * Cisco AI Prompt Navigator — Main Controller (Cisco Magnetic / OneCD UI)
+ * Coordinates Hybrid Left Rail (+ Collapsed Flyout), Single Compact Toolbar,
+ * Frosted Filters Popover, Slide-Over Builder Drawer, Dedicated Library View,
+ * First-Visit Onboarding Picker, Favorites, and Keyboard Shortcuts.
  */
 
-import { store } from './prompts-store.js';
+import { ROLE_SHORT_LABELS, store } from './prompts-store.js';
 import { promptBuilder } from './prompt-builder.js';
-import { dbEditor } from './editor.js';
-import { copyToClipboard, openWebexBot, showToast, WEBEX_BOTS } from './webex.js';
+import { libraryManager } from './editor.js';
+import { hydrateIcons, icon } from './icons.js';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js';
+
+const VIEW_COPY = {
+  spotlight: {
+    title: 'Account Executive Spotlight',
+    subtitle: 'High-leverage prompts for CCW deals, MBR prep, Cisco Ready inventory, and inbox triage.'
+  },
+  catalog: {
+    title: 'Full Prompt Catalog',
+    subtitle: 'Curated prompts across all Cisco functions for Circuit AI Chat and My Agent.'
+  },
+  pinned: {
+    title: 'Pinned Prompts',
+    subtitle: 'Quick access to prompts you starred for recurring workflows.'
+  }
+};
 
 class App {
   constructor() {
-    this.currentMode = 'all'; // 'ae_spotlight' or 'full_library'
-    this.selectedRole = 'all';
-    this.selectedBot = 'all'; // 'all', 'circuit', 'my_agent'
+    this.activeView = 'spotlight'; // 'spotlight' | 'catalog' | 'pinned' | 'library'
+    this.selectedRole = 'all';     // applies when activeView === 'catalog'
+    this.selectedBot = 'all';      // 'all' | 'circuit' | 'my_agent'
+    this.selectedCategory = 'all';
+    this.selectedConnectors = new Set();
     this.searchTerm = '';
-    this.wizardModalEl = null;
+    this.catalogAccordionOpen = true;
+    this.flyoutCloseTimer = null;
   }
 
   async init() {
-    // Theme setup (default dark modern SaaS, adapts to saved preference)
+    hydrateIcons(document);
+
+    // Theme bootstrap
     const savedTheme = store.getTheme();
     store.setTheme(savedTheme);
     this.setupThemeToggle();
 
-    // Initialize submodules
+    // Submodules
     promptBuilder.init();
-    dbEditor.init();
+    libraryManager.init();
 
-    // Initialize prompts store
+    // Load data
     await store.init();
 
-    // Setup Wizard Modal & Check State
-    this.wizardModalEl = document.getElementById('wizard-modal');
+    // Wire UI components
+    this.setupScrollHeader();
+    this.setupRail();
     this.setupWizard();
+    this.setupSearchAndFilters();
+    this.setupKeyboardShortcuts();
 
-    // Setup Search & Filters
-    this.setupFilters();
+    store.subscribe(() => this.render());
 
-    // Subscribe to store updates
-    store.subscribe(() => {
-      this.render();
-    });
-
-    // Check saved wizard state
+    // Hydrate saved mode or open first-visit onboarding picker
     const savedWizard = store.getWizardState();
     if (savedWizard && savedWizard.mode) {
-      this.setMode(savedWizard.mode);
+      this.activeView = savedWizard.mode === 'full_library' ? 'catalog' : 'spotlight';
+      this.render();
     } else {
-      // First visit: launch onboarding wizard
+      this.activeView = 'spotlight';
+      this.render();
       this.openWizard();
     }
+  }
 
-    if (window.lucide) {
-      lucide.createIcons();
-    }
+  setupScrollHeader() {
+    const topbar = document.getElementById('topbar');
+    if (!topbar) return;
+    window.addEventListener('scroll', () => {
+      topbar.classList.toggle('is-scrolled', window.scrollY > 8);
+    }, { passive: true });
   }
 
   setupThemeToggle() {
-    const themeBtn = document.getElementById('theme-toggle-btn');
-    if (!themeBtn) return;
-
-    themeBtn.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      const next = current === 'dark' ? 'light' : 'dark';
+    const btn = document.getElementById('theme-toggle-btn');
+    this.updateThemeIcon(store.getTheme());
+    btn?.addEventListener('click', () => {
+      const next = store.getTheme() === 'dark' ? 'light' : 'dark';
       store.setTheme(next);
       this.updateThemeIcon(next);
-      this.render();
     });
-
-    this.updateThemeIcon(store.getTheme());
   }
 
   updateThemeIcon(theme) {
-    const iconContainer = document.getElementById('theme-icon');
-    if (!iconContainer) return;
-    if (theme === 'dark') {
-      iconContainer.innerHTML = `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>`;
-    } else {
-      iconContainer.innerHTML = `<i data-lucide="moon" class="w-4 h-4 text-slate-700"></i>`;
-    }
-    if (window.lucide) {
-      lucide.createIcons();
-    }
+    const el = document.getElementById('theme-icon');
+    if (!el) return;
+    el.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon', 16);
   }
 
-  setupWizard() {
-    const wizardAeCard = document.getElementById('wizard-opt-ae');
-    const wizardAllCard = document.getElementById('wizard-opt-all');
-    const restartBtn = document.getElementById('restart-wizard-btn');
+  /* ========================================================================
+     Hybrid Collapsible Magnetic Left Rail + Floating SCC Flyout + Mobile Drawer
+     ======================================================================== */
+  setupRail() {
+    const shell = document.getElementById('workspace-shell');
+    const collapseBtn = document.getElementById('rail-collapse-btn');
+    const collapseIcon = document.getElementById('rail-collapse-icon');
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const backdrop = document.getElementById('rail-backdrop');
+    const catalogBtn = document.getElementById('nav-catalog');
+    const flyout = document.getElementById('rail-catalog-flyout');
 
-    if (wizardAeCard) {
-      wizardAeCard.addEventListener('click', () => {
-        this.selectRoleMode('ae_spotlight');
-      });
-    }
+    const applyCollapsed = (collapsed) => {
+      shell.classList.toggle('rail-collapsed', collapsed);
+      if (collapseIcon) {
+        collapseIcon.innerHTML = icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 16);
+      }
+      if (collapseBtn) {
+        collapseBtn.title = collapsed ? 'Expand navigation rail' : 'Collapse navigation rail';
+      }
+      if (!collapsed) this.closeFlyout();
+    };
 
-    if (wizardAllCard) {
-      wizardAllCard.addEventListener('click', () => {
-        this.selectRoleMode('full_library');
-      });
-    }
+    applyCollapsed(store.getRailCollapsed());
 
-    if (restartBtn) {
-      restartBtn.addEventListener('click', () => {
-        this.openWizard();
-      });
-    }
+    collapseBtn?.addEventListener('click', () => {
+      const next = !shell.classList.contains('rail-collapsed');
+      store.setRailCollapsed(next);
+      applyCollapsed(next);
+    });
 
-    // Switch mode banner button
-    const switchBannerBtn = document.getElementById('banner-switch-mode-btn');
-    if (switchBannerBtn) {
-      switchBannerBtn.addEventListener('click', () => {
-        const nextMode = this.currentMode === 'ae_spotlight' ? 'full_library' : 'ae_spotlight';
-        this.selectRoleMode(nextMode);
-      });
-    }
-  }
+    // Mobile drawer toggle
+    const setMobileRail = (open) => {
+      shell.classList.toggle('mobile-rail-open', open);
+      backdrop.classList.toggle('active', open);
+      mobileBtn?.setAttribute('aria-expanded', String(open));
+    };
+    this.closeMobileRail = () => setMobileRail(false);
 
-  openWizard() {
-    if (this.wizardModalEl) {
-      this.wizardModalEl.classList.add('active');
-      if (window.lucide) lucide.createIcons();
-    }
-  }
+    mobileBtn?.addEventListener('click', () => {
+      setMobileRail(!shell.classList.contains('mobile-rail-open'));
+    });
+    backdrop?.addEventListener('click', () => setMobileRail(false));
 
-  closeWizard() {
-    if (this.wizardModalEl) {
-      this.wizardModalEl.classList.remove('active');
-    }
-  }
+    // Brand click -> Spotlight
+    document.getElementById('brand-home-btn')?.addEventListener('click', () => {
+      this.navigateTo('spotlight');
+    });
 
-  selectRoleMode(mode) {
-    this.setMode(mode);
-    store.setWizardState({ mode, timestamp: Date.now() });
-    this.closeWizard();
-  }
+    // Direct nav items
+    document.getElementById('nav-spotlight')?.addEventListener('click', () => this.navigateTo('spotlight'));
+    document.getElementById('nav-pinned')?.addEventListener('click', () => this.navigateTo('pinned'));
+    document.getElementById('nav-library')?.addEventListener('click', () => this.navigateTo('library'));
 
-  setMode(mode) {
-    this.currentMode = mode;
-    this.selectedRole = 'all';
+    // Catalog parent button: inline accordion when expanded, floating flyout when collapsed
+    catalogBtn?.addEventListener('click', (e) => {
+      const isCollapsedDesktop = shell.classList.contains('rail-collapsed') && window.innerWidth > 900;
+      if (isCollapsedDesktop) {
+        e.stopPropagation();
+        clearTimeout(this.flyoutCloseTimer);
+        this.openFlyout(catalogBtn);
+        return;
+      }
 
-    // Update Banner UI
-    const bannerTitle = document.getElementById('mode-banner-title');
-    const bannerDesc = document.getElementById('mode-banner-desc');
-    const bannerBtnText = document.getElementById('banner-switch-mode-text');
-    const roleChipsContainer = document.getElementById('role-chips-container');
+      if (this.activeView !== 'catalog') {
+        this.catalogAccordionOpen = true;
+        this.navigateTo('catalog', 'all');
+      } else {
+        this.catalogAccordionOpen = !this.catalogAccordionOpen;
+        this.syncRailAccordion();
+      }
+    });
 
-    if (mode === 'ae_spotlight') {
-      if (bannerTitle) bannerTitle.textContent = 'Account Executive & Sales Spotlight';
-      if (bannerDesc) bannerDesc.textContent = 'Curated high-leverage prompts for deal velocity, MBR insights, Cisco Ready inventory, inbox triage, and CCW discounts.';
-      if (bannerBtnText) bannerBtnText.textContent = 'Explore All Cisco Roles';
-      if (roleChipsContainer) roleChipsContainer.style.display = 'none';
-    } else {
-      if (bannerTitle) bannerTitle.textContent = 'Cisco Full Workforce AI Library';
-      if (bannerDesc) bannerDesc.textContent = 'Consolidated, high-impact prompts for Workplace Productivity, Sales, People Leaders, Marketing & Finance.';
-      if (bannerBtnText) bannerBtnText.textContent = 'Switch to Account Executive Spotlight';
-      if (roleChipsContainer) roleChipsContainer.style.display = 'flex';
-    }
+    // Collapsed 74px rail hover flyout (SCC/cdFMC behavior)
+    catalogBtn?.addEventListener('mouseenter', () => {
+      if (shell.classList.contains('rail-collapsed') && window.innerWidth > 900) {
+        clearTimeout(this.flyoutCloseTimer);
+        this.openFlyout(catalogBtn);
+      }
+    });
 
-    this.render();
-  }
+    catalogBtn?.addEventListener('mouseleave', () => {
+      if (shell.classList.contains('rail-collapsed')) {
+        this.scheduleFlyoutClose();
+      }
+    });
 
-  setupFilters() {
-    // Search input
-    const searchInput = document.getElementById('global-search-input');
-    const clearBtn = document.getElementById('clear-search-btn');
+    flyout?.addEventListener('mouseenter', () => clearTimeout(this.flyoutCloseTimer));
+    flyout?.addEventListener('mouseleave', () => this.scheduleFlyoutClose());
 
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        this.searchTerm = e.target.value.toLowerCase().trim();
-        if (clearBtn) {
-          clearBtn.style.display = this.searchTerm ? 'flex' : 'none';
-        }
-        this.render();
-      });
-    }
-
-    if (clearBtn && searchInput) {
-      clearBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        this.searchTerm = '';
-        clearBtn.style.display = 'none';
-        searchInput.focus();
-        this.render();
-      });
-    }
-
-    // Bot filter pills
-    const botPills = document.querySelectorAll('.bot-pill');
-    botPills.forEach(pill => {
-      pill.addEventListener('click', () => {
-        botPills.forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        this.selectedBot = pill.getAttribute('data-bot');
-        this.render();
-      });
+    document.addEventListener('click', (e) => {
+      if (!flyout.classList.contains('open')) return;
+      if (!flyout.contains(e.target) && !catalogBtn.contains(e.target)) {
+        this.closeFlyout();
+      }
     });
   }
 
-  renderRoleChips(prompts) {
-    const container = document.getElementById('role-chips-container');
-    if (!container || this.currentMode === 'ae_spotlight') return;
+  openFlyout(anchorEl) {
+    const flyout = document.getElementById('rail-catalog-flyout');
+    if (!flyout || !anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const maxTop = window.innerHeight - 320;
+    flyout.style.top = `${Math.max(66, Math.min(rect.top, maxTop))}px`;
+    flyout.classList.add('open');
+  }
 
-    // Collect roles
+  closeFlyout() {
+    document.getElementById('rail-catalog-flyout')?.classList.remove('open');
+  }
+
+  scheduleFlyoutClose() {
+    clearTimeout(this.flyoutCloseTimer);
+    this.flyoutCloseTimer = setTimeout(() => this.closeFlyout(), 180);
+  }
+
+  syncRailAccordion() {
+    const subnav = document.getElementById('rail-catalog-subnav');
+    const btn = document.getElementById('nav-catalog');
+    if (!subnav || !btn) return;
+    subnav.classList.toggle('collapsed', !this.catalogAccordionOpen);
+    btn.setAttribute('aria-expanded', String(this.catalogAccordionOpen));
+  }
+
+  navigateTo(view, role = 'all') {
+    this.activeView = view;
+    if (view === 'catalog') {
+      this.selectedRole = role;
+      this.catalogAccordionOpen = true;
+    }
+    this.selectedCategory = 'all';
+    this.selectedConnectors.clear();
+    this.closeFlyout();
+    this.closeFiltersPopover();
+    this.closeMobileRail?.();
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ========================================================================
+     First-Visit Magnetic Onboarding Picker
+     ======================================================================== */
+  setupWizard() {
+    const modal = document.getElementById('wizard-modal');
+    if (!modal) return;
+
+    document.getElementById('restart-wizard-btn')?.addEventListener('click', () => this.openWizard());
+    document.getElementById('close-wizard-btn')?.addEventListener('click', () => this.closeWizard());
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeWizard();
+    });
+
+    document.getElementById('wizard-opt-ae')?.addEventListener('click', () => {
+      store.setWizardState({ mode: 'ae_spotlight', timestamp: Date.now() });
+      this.closeWizard();
+      this.navigateTo('spotlight');
+    });
+
+    document.getElementById('wizard-opt-all')?.addEventListener('click', () => {
+      store.setWizardState({ mode: 'full_library', timestamp: Date.now() });
+      this.closeWizard();
+      this.navigateTo('catalog', 'all');
+    });
+  }
+
+  openWizard() {
+    const all = store.getAllPrompts();
+    const aeCount = all.filter(p => store.isSpotlightPrompt(p)).length;
+    const aeCta = document.getElementById('wizard-ae-cta');
+    const allCta = document.getElementById('wizard-all-cta');
+    if (aeCta) aeCta.textContent = `Open AE Spotlight (${aeCount})`;
+    if (allCta) allCta.textContent = `Browse All ${all.length} Prompts`;
+
+    document.getElementById('wizard-modal')?.classList.add('active');
+  }
+
+  closeWizard() {
+    document.getElementById('wizard-modal')?.classList.remove('active');
+  }
+
+  isWizardOpen() {
+    return Boolean(document.getElementById('wizard-modal')?.classList.contains('active'));
+  }
+
+  /* ========================================================================
+     Single Global Search, Bot Segmented Pills & Frosted Filters Popover
+     ======================================================================== */
+  setupSearchAndFilters() {
+    const searchInput = document.getElementById('global-search-input');
+    const clearBtn = document.getElementById('clear-search-btn');
+
+    searchInput?.addEventListener('input', (e) => {
+      this.searchTerm = e.target.value.toLowerCase().trim();
+      clearBtn?.classList.toggle('visible', Boolean(this.searchTerm));
+      libraryManager.setSearchTerm(this.searchTerm);
+      this.render();
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      this.searchTerm = '';
+      clearBtn.classList.remove('visible');
+      libraryManager.setSearchTerm('');
+      searchInput.focus();
+      this.render();
+    });
+
+    // Bot pills
+    document.querySelectorAll('.seg-pill[data-bot]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.selectedBot = btn.getAttribute('data-bot');
+        document.querySelectorAll('.seg-pill[data-bot]').forEach(b => {
+          b.classList.toggle('active', b === btn);
+        });
+        this.render();
+      });
+    });
+
+    // Filters popover toggle
+    const popoverBtn = document.getElementById('filters-popover-btn');
+    const popover = document.getElementById('filters-popover');
+
+    popoverBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !popover.classList.contains('open');
+      popover.classList.toggle('open', willOpen);
+      popoverBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popover?.classList.contains('open')) return;
+      if (!popover.contains(e.target) && !popoverBtn.contains(e.target)) {
+        this.closeFiltersPopover();
+      }
+    });
+
+    document.getElementById('category-filter-select')?.addEventListener('change', (e) => {
+      this.selectedCategory = e.target.value;
+      this.render();
+    });
+
+    const resetAllFilters = () => {
+      this.selectedBot = 'all';
+      this.selectedCategory = 'all';
+      this.selectedConnectors.clear();
+      this.searchTerm = '';
+      if (searchInput) searchInput.value = '';
+      clearBtn?.classList.remove('visible');
+      libraryManager.setSearchTerm('');
+      document.querySelectorAll('.seg-pill[data-bot]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-bot') === 'all');
+      });
+      this.closeFiltersPopover();
+      this.render();
+    };
+
+    document.getElementById('toolbar-reset-btn')?.addEventListener('click', resetAllFilters);
+    document.getElementById('popover-reset-btn')?.addEventListener('click', () => {
+      this.selectedCategory = 'all';
+      this.selectedConnectors.clear();
+      this.render();
+    });
+  }
+
+  closeFiltersPopover() {
+    document.getElementById('filters-popover')?.classList.remove('open');
+    document.getElementById('filters-popover-btn')?.setAttribute('aria-expanded', 'false');
+  }
+
+  setupKeyboardShortcuts() {
+    document.addEventListener('keydown', (e) => {
+      // Cmd/Ctrl + K -> focus global search
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const input = document.getElementById('global-search-input');
+        input?.focus();
+        input?.select();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (libraryManager.isEditModalOpen()) {
+          libraryManager.closeEditModal();
+        } else if (promptBuilder.isOpen()) {
+          promptBuilder.close();
+        } else if (this.isWizardOpen()) {
+          this.closeWizard();
+        } else if (document.getElementById('filters-popover')?.classList.contains('open')) {
+          this.closeFiltersPopover();
+        } else if (document.getElementById('rail-catalog-flyout')?.classList.contains('open')) {
+          this.closeFlyout();
+        } else {
+          this.closeMobileRail?.();
+        }
+      }
+    });
+  }
+
+  /* ========================================================================
+     Rendering Pipeline
+     ======================================================================== */
+  render() {
+    const allPrompts = store.getAllPrompts();
+    this.renderRailNavigation(allPrompts);
+
+    const catalogPanel = document.getElementById('view-catalog');
+    const libraryPanel = document.getElementById('view-library');
+
+    if (this.activeView === 'library') {
+      catalogPanel.hidden = true;
+      libraryPanel.hidden = false;
+      libraryManager.setSearchTerm(this.searchTerm);
+      libraryManager.renderTable();
+      return;
+    }
+
+    catalogPanel.hidden = false;
+    libraryPanel.hidden = true;
+
+    // 1. Base scope for active view
+    const basePrompts = this.getViewBasePrompts(allPrompts);
+
+    // 2. Populate dynamic Category & Connector facets from current view scope
+    this.renderFilterPopoverFacets(basePrompts);
+
+    // 3. Apply toolbar + popover + search filters
+    const filtered = this.applyActiveFilters(basePrompts);
+
+    // 4. Update view heading, counts & active filter chips
+    this.renderViewHeader(filtered.length);
+    this.renderActiveFilterChips();
+
+    // 5. Render prompt cards grid
+    this.renderPromptsGrid(filtered);
+  }
+
+  getViewBasePrompts(allPrompts) {
+    if (this.activeView === 'spotlight') {
+      return allPrompts.filter(p => store.isSpotlightPrompt(p));
+    }
+    if (this.activeView === 'pinned') {
+      return allPrompts.filter(p => p.is_pinned);
+    }
+    if (this.activeView === 'catalog' && this.selectedRole !== 'all') {
+      return allPrompts.filter(p => p.role === this.selectedRole);
+    }
+    return allPrompts;
+  }
+
+  applyActiveFilters(prompts) {
+    return prompts.filter(p => {
+      if (this.selectedBot !== 'all') {
+        if (p.target_bot !== this.selectedBot && p.target_bot !== 'both') return false;
+      }
+
+      if (this.selectedCategory !== 'all' && p.category !== this.selectedCategory) {
+        return false;
+      }
+
+      if (this.selectedConnectors.size > 0) {
+        const pConns = new Set(Array.isArray(p.connectors) ? p.connectors : []);
+        const hasAny = Array.from(this.selectedConnectors).some(c => pConns.has(c));
+        if (!hasAny) return false;
+      }
+
+      if (this.searchTerm) {
+        const q = this.searchTerm;
+        const match =
+          (p.title && p.title.toLowerCase().includes(q)) ||
+          (p.description && p.description.toLowerCase().includes(q)) ||
+          (p.category && p.category.toLowerCase().includes(q)) ||
+          (p.role && p.role.toLowerCase().includes(q)) ||
+          (Array.isArray(p.connectors) && p.connectors.some(c => c.toLowerCase().includes(q))) ||
+          (Array.isArray(p.tags) && p.tags.some(t => t.toLowerCase().includes(q)));
+        if (!match) return false;
+      }
+
+      return true;
+    });
+  }
+
+  renderRailNavigation(allPrompts) {
+    const aeCount = allPrompts.filter(p => store.isSpotlightPrompt(p)).length;
+    const pinnedCount = store.getPinnedCount();
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+
+    setText('count-spotlight', aeCount);
+    setText('count-all', allPrompts.length);
+    setText('count-pinned', pinnedCount);
+    setText('count-library', allPrompts.length);
+
+    // Highlight active primary rail item
+    document.getElementById('nav-spotlight')?.classList.toggle('active', this.activeView === 'spotlight');
+    document.getElementById('nav-catalog')?.classList.toggle('active', this.activeView === 'catalog');
+    document.getElementById('nav-pinned')?.classList.toggle('active', this.activeView === 'pinned');
+    document.getElementById('nav-library')?.classList.toggle('active', this.activeView === 'library');
+
+    this.syncRailAccordion();
+
+    // Build role list (non-Spotlight roles cleanly nested under Catalog)
     const roleCounts = new Map();
-    prompts.forEach(p => {
+    allPrompts.forEach(p => {
       if (p.role && p.role !== 'Account Executive Spotlight') {
         roleCounts.set(p.role, (roleCounts.get(p.role) || 0) + 1);
       }
     });
 
-    let html = `
-      <button class="chip ${this.selectedRole === 'all' ? 'active' : ''}" data-role="all">
-        All Roles <span class="chip-count">${prompts.length}</span>
-      </button>
-    `;
+    const entries = [
+      { role: 'all', label: 'All Prompts', count: allPrompts.length },
+      ...Array.from(roleCounts.entries()).map(([role, count]) => ({
+        role,
+        label: ROLE_SHORT_LABELS[role] || role,
+        count
+      }))
+    ];
 
-    for (const [role, count] of roleCounts.entries()) {
-      const isActive = this.selectedRole === role ? 'active' : '';
-      html += `
-        <button class="chip ${isActive}" data-role="${this._escapeHtml(role)}">
-          ${this._escapeHtml(role)} <span class="chip-count">${count}</span>
-        </button>
-      `;
+    // Expanded inline subnav
+    const subnav = document.getElementById('rail-catalog-subnav');
+    if (subnav) {
+      subnav.innerHTML = entries.map(e => {
+        const isActive = this.activeView === 'catalog' && this.selectedRole === e.role;
+        return `
+          <button class="rail-subitem ${isActive ? 'active' : ''}" type="button" data-role="${escapeHtml(e.role)}">
+            <span class="rail-subitem-text">${escapeHtml(e.label)}</span>
+            <span class="rail-item-count">${e.count}</span>
+          </button>
+        `;
+      }).join('');
+
+      subnav.querySelectorAll('.rail-subitem').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.navigateTo('catalog', btn.getAttribute('data-role'));
+        });
+      });
     }
 
-    container.innerHTML = html;
+    // Collapsed 74px floating SCC flyout
+    const flyoutList = document.getElementById('rail-flyout-list');
+    if (flyoutList) {
+      flyoutList.innerHTML = entries.map(e => {
+        const isActive = this.activeView === 'catalog' && this.selectedRole === e.role;
+        return `
+          <button class="flyout-item ${isActive ? 'active' : ''}" type="button" role="menuitem" data-role="${escapeHtml(e.role)}">
+            <span>${escapeHtml(e.label)}</span>
+            <span class="rail-item-count">${e.count}</span>
+          </button>
+        `;
+      }).join('');
 
-    // Bind chip clicks
-    container.querySelectorAll('.chip').forEach(chip => {
+      flyoutList.querySelectorAll('.flyout-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.navigateTo('catalog', btn.getAttribute('data-role'));
+        });
+      });
+    }
+  }
+
+  renderViewHeader(visibleCount) {
+    const titleEl = document.getElementById('view-title');
+    const subEl = document.getElementById('view-subtitle');
+    const countEl = document.getElementById('results-count-meta');
+
+    if (this.activeView === 'catalog' && this.selectedRole !== 'all') {
+      if (titleEl) titleEl.textContent = ROLE_SHORT_LABELS[this.selectedRole] || this.selectedRole;
+      if (subEl) subEl.textContent = `Role-specific prompts for ${this.selectedRole}.`;
+    } else {
+      const meta = VIEW_COPY[this.activeView] || VIEW_COPY.catalog;
+      if (titleEl) titleEl.textContent = meta.title;
+      if (subEl) subEl.textContent = meta.subtitle;
+    }
+
+    if (countEl) {
+      countEl.textContent = `${visibleCount} prompt${visibleCount === 1 ? '' : 's'}`;
+    }
+  }
+
+  renderFilterPopoverFacets(basePrompts) {
+    const catSelect = document.getElementById('category-filter-select');
+    const connGrid = document.getElementById('connector-filter-grid');
+    if (!catSelect || !connGrid) return;
+
+    const categories = Array.from(new Set(basePrompts.map(p => p.category).filter(Boolean))).sort();
+    if (this.selectedCategory !== 'all' && !categories.includes(this.selectedCategory)) {
+      this.selectedCategory = 'all';
+    }
+
+    catSelect.innerHTML = `<option value="all">All Categories (${categories.length})</option>` +
+      categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    catSelect.value = this.selectedCategory;
+
+    const connectorCounts = new Map();
+    basePrompts.forEach(p => {
+      if (Array.isArray(p.connectors)) {
+        p.connectors.forEach(c => connectorCounts.set(c, (connectorCounts.get(c) || 0) + 1));
+      }
+    });
+
+    const sortedConns = Array.from(connectorCounts.entries()).sort((a, b) => b[1] - a[1]);
+    connGrid.innerHTML = sortedConns.map(([name, count]) => {
+      const active = this.selectedConnectors.has(name) ? 'active' : '';
+      return `<button class="facet-chip ${active}" type="button" data-connector="${escapeHtml(name)}">${escapeHtml(name)} <span class="mono" style="opacity:0.7;">${count}</span></button>`;
+    }).join('');
+
+    connGrid.querySelectorAll('.facet-chip').forEach(chip => {
       chip.addEventListener('click', () => {
-        this.selectedRole = chip.getAttribute('data-role');
+        const name = chip.getAttribute('data-connector');
+        if (this.selectedConnectors.has(name)) {
+          this.selectedConnectors.delete(name);
+        } else {
+          this.selectedConnectors.add(name);
+        }
+        this.render();
+      });
+    });
+
+    const popoverCount = (this.selectedCategory !== 'all' ? 1 : 0) + this.selectedConnectors.size;
+    const badge = document.getElementById('filters-active-badge');
+    if (badge) badge.textContent = popoverCount > 0 ? String(popoverCount) : '';
+
+    const hasAnyFilter = popoverCount > 0 || this.selectedBot !== 'all' || Boolean(this.searchTerm);
+    const resetBtn = document.getElementById('toolbar-reset-btn');
+    if (resetBtn) resetBtn.hidden = !hasAnyFilter;
+  }
+
+  renderActiveFilterChips() {
+    const bar = document.getElementById('active-filters-bar');
+    if (!bar) return;
+
+    const chips = [];
+    if (this.selectedCategory !== 'all') {
+      chips.push({ type: 'category', value: this.selectedCategory, label: `Category: ${this.selectedCategory}` });
+    }
+    for (const c of this.selectedConnectors) {
+      chips.push({ type: 'connector', value: c, label: `Connector: ${c}` });
+    }
+    if (this.searchTerm) {
+      chips.push({ type: 'search', value: this.searchTerm, label: `Search: "${this.searchTerm}"` });
+    }
+
+    bar.innerHTML = chips.map(ch => `
+      <span class="active-token">
+        <span>${escapeHtml(ch.label)}</span>
+        <button type="button" data-remove-type="${ch.type}" data-remove-val="${escapeHtml(ch.value)}" aria-label="Remove ${escapeHtml(ch.label)}">
+          ${icon('x', 12)}
+        </button>
+      </span>
+    `).join('');
+
+    bar.querySelectorAll('button[data-remove-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.getAttribute('data-remove-type');
+        const val = btn.getAttribute('data-remove-val');
+        if (type === 'category') this.selectedCategory = 'all';
+        if (type === 'connector') this.selectedConnectors.delete(val);
+        if (type === 'search') {
+          this.searchTerm = '';
+          const input = document.getElementById('global-search-input');
+          if (input) input.value = '';
+          document.getElementById('clear-search-btn')?.classList.remove('visible');
+        }
         this.render();
       });
     });
   }
 
-  render() {
-    const all = store.getAllPrompts();
+  renderPromptsGrid(prompts) {
+    const grid = document.getElementById('prompts-grid');
+    if (!grid) return;
 
-    // 1. Filter by Mode
-    let filtered = all.filter(p => {
-      if (this.currentMode === 'ae_spotlight') {
-        return p.is_ae_top10 === true || p.role === 'Account Executive Spotlight';
-      }
-      return true;
-    });
-
-    // Render Role chips if in full library mode
-    if (this.currentMode !== 'ae_spotlight') {
-      this.renderRoleChips(all);
-    }
-
-    // 2. Filter by Role (if in full library)
-    if (this.currentMode !== 'ae_spotlight' && this.selectedRole !== 'all') {
-      filtered = filtered.filter(p => p.role === this.selectedRole);
-    }
-
-    // 3. Filter by Bot
-    if (this.selectedBot !== 'all') {
-      filtered = filtered.filter(p => p.target_bot === this.selectedBot || p.target_bot === 'both');
-    }
-
-    // 4. Filter by Search Query
-    if (this.searchTerm) {
-      filtered = filtered.filter(p => {
-        const titleMatch = p.title && p.title.toLowerCase().includes(this.searchTerm);
-        const descMatch = p.description && p.description.toLowerCase().includes(this.searchTerm);
-        const catMatch = p.category && p.category.toLowerCase().includes(this.searchTerm);
-        const tagMatch = Array.isArray(p.tags) && p.tags.some(t => t.toLowerCase().includes(this.searchTerm));
-        return titleMatch || descMatch || catMatch || tagMatch;
-      });
-    }
-
-    // Update Results Meta Counter
-    const metaEl = document.getElementById('results-count-meta');
-    if (metaEl) {
-      metaEl.textContent = `Showing ${filtered.length} prompt${filtered.length === 1 ? '' : 's'}`;
-    }
-
-    // Render Grid
-    const gridEl = document.getElementById('prompts-grid');
-    if (!gridEl) return;
-
-    if (filtered.length === 0) {
-      gridEl.innerHTML = `
-        <div class="col-span-full p-12 text-center rounded-2xl bg-white/90 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10 shadow-sm">
-          <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-            <i data-lucide="search-x" class="w-6 h-6"></i>
-          </div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">No matching prompts found</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Try adjusting your search query, selecting another category, or resetting filters.</p>
+    if (prompts.length === 0) {
+      const isPinnedEmpty = this.activeView === 'pinned' && !this.searchTerm && this.selectedBot === 'all' && this.selectedCategory === 'all' && this.selectedConnectors.size === 0;
+      grid.innerHTML = `
+        <div class="mds-card empty-state">
+          <div class="empty-state-icon">${icon(isPinnedEmpty ? 'star' : 'searchX', 20)}</div>
+          <h3>${isPinnedEmpty ? 'No pinned prompts yet' : 'No matching prompts'}</h3>
+          <p>${isPinnedEmpty
+            ? 'Star any prompt card to keep it handy here for recurring Cisco AI workflows.'
+            : 'Try clearing a filter or broadening your search term.'}</p>
+          <button class="btn btn-secondary btn-sm" id="empty-action-btn" type="button">
+            ${isPinnedEmpty ? 'Browse Full Catalog' : 'Reset Filters'}
+          </button>
         </div>
       `;
-      if (window.lucide) lucide.createIcons();
+      document.getElementById('empty-action-btn')?.addEventListener('click', () => {
+        if (isPinnedEmpty) {
+          this.navigateTo('catalog', 'all');
+        } else {
+          document.getElementById('toolbar-reset-btn')?.click();
+        }
+      });
       return;
     }
 
-    gridEl.innerHTML = filtered.map(p => this.renderPromptCard(p)).join('');
+    grid.innerHTML = prompts.map(p => this.renderPromptCard(p)).join('');
 
-    // Attach card event listeners
-    gridEl.querySelectorAll('.prompt-card').forEach(card => {
+    grid.querySelectorAll('.prompt-card').forEach(card => {
       const id = card.getAttribute('data-id');
       const prompt = store.getPromptById(id);
       if (!prompt) return;
 
-      // Card click or "Use Prompt" button opens builder
-      card.querySelectorAll('.use-prompt-btn, .prompt-card-clickable').forEach(el => {
-        el.addEventListener('click', () => {
-          promptBuilder.open(prompt);
-        });
+      card.addEventListener('click', () => promptBuilder.open(prompt));
+
+      card.querySelector('.pin-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pinned = store.togglePin(prompt.id);
+        showToast(pinned ? 'Pinned to favorites.' : 'Removed from pinned.', 'info', 1800);
       });
 
-      // Quick Copy button
-      const copyBtn = card.querySelector('.quick-copy-btn');
-      if (copyBtn) {
-        copyBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const success = await copyToClipboard(prompt.template);
-          if (success) {
-            showToast('Prompt copied to clipboard!', 'success');
-          }
-        });
-      }
+      card.querySelector('.use-prompt-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        promptBuilder.open(prompt);
+      });
 
-      // Quick Copy & Open Webex button
-      const copyWebexBtn = card.querySelector('.quick-copy-webex-btn');
-      if (copyWebexBtn) {
-        copyWebexBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          await copyToClipboard(prompt.template);
-          openWebexBot(prompt.target_bot);
-          const botMeta = WEBEX_BOTS[prompt.target_bot] || WEBEX_BOTS.circuit;
-          showToast(`Copied! Opening Webex with ${botMeta.name} — hit Paste (Ctrl+V)`, 'success', 4000);
-        });
-      }
+      card.querySelector('.quick-copy-btn')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const ok = await copyToClipboard(prompt.template);
+        showToast(ok ? 'Prompt copied to clipboard.' : 'Copy failed.', ok ? 'success' : 'error');
+      });
+
+      card.querySelector('.quick-webex-btn')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await copyToClipboard(prompt.template);
+        openWebexBot(prompt.target_bot);
+        const bot = getBotMeta(prompt.target_bot);
+        showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
+      });
     });
-
-    if (window.lucide) {
-      lucide.createIcons();
-    }
   }
 
-  renderPromptCard(prompt) {
-    const botKey = prompt.target_bot || 'circuit';
-    const botMeta = WEBEX_BOTS[botKey] || WEBEX_BOTS.circuit;
-    const isCircuit = botKey === 'circuit';
-    const connectorsHtml = Array.isArray(prompt.connectors) && prompt.connectors.length > 0
-      ? `<div class="flex flex-wrap gap-1.5 mb-4">${prompt.connectors.map(c => `<span class="connector-chip">${this._escapeHtml(c)}</span>`).join('')}</div>`
+  renderPromptCard(p) {
+    const botKey = p.target_bot || 'circuit';
+    const bot = getBotMeta(botKey);
+    const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
+      ? `<div class="card-connectors">${p.connectors.map(c => `<span class="connector-tag">${escapeHtml(c)}</span>`).join('')}</div>`
       : '';
 
     return `
-      <div class="prompt-card group relative p-5 rounded-2xl bg-white/90 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/80 dark:border-white/10 hover:border-cyan-500/60 dark:hover:border-cyan-500/40 shadow-sm dark:shadow-none hover:shadow-xl dark:hover:shadow-cyan-500/10 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between" data-id="${prompt.id}">
-        <div class="prompt-card-clickable cursor-pointer flex-1 flex flex-col">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium ${
-              isCircuit 
-                ? 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20' 
-                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
-            }">
-              <span class="w-1.5 h-1.5 rounded-full ${isCircuit ? 'bg-cyan-500 dark:bg-cyan-400 animate-pulse' : 'bg-emerald-500 dark:bg-emerald-400'}"></span>
-              ${botMeta.name}
+      <article class="mds-card mds-card--bar mds-card--interactive prompt-card" data-id="${escapeHtml(p.id)}" data-bot="${escapeHtml(botKey)}">
+        <div class="card-top">
+          <div class="card-badges">
+            <span class="bot-badge ${bot.badgeClass}">
+              <span class="bot-dot ${bot.dotClass}"></span>
+              ${escapeHtml(bot.name)}
             </span>
-            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-white/5">
-              ${this._escapeHtml(prompt.category || 'General')}
-            </span>
+            <span class="cat-badge" title="${escapeHtml(p.category || 'General')}">${escapeHtml(p.category || 'General')}</span>
           </div>
-
-          <h3 class="font-bold text-base tracking-tight text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors mb-2 leading-snug">
-            ${this._escapeHtml(prompt.title)}
-          </h3>
-
-          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4 flex-1">
-            ${this._escapeHtml(prompt.description || '')}
-          </p>
-
-          ${connectorsHtml}
+          <button class="pin-btn ${p.is_pinned ? 'pinned' : ''}" type="button" title="${p.is_pinned ? 'Unpin prompt' : 'Pin prompt'}" aria-label="${p.is_pinned ? 'Unpin prompt' : 'Pin prompt'}">
+            ${icon('star', 15, '', p.is_pinned ? 'currentColor' : 'none')}
+          </button>
         </div>
 
-        <div class="pt-3 border-t border-slate-200/80 dark:border-white/5 flex items-center justify-between gap-2 mt-auto">
-          <button class="use-prompt-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition-all hover:shadow-lg hover:shadow-cyan-500/20" title="Customize variables and preview prompt">
-            <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-            <span>Use Prompt</span>
+        <div class="card-body">
+          <h2 class="card-title">${escapeHtml(p.title)}</h2>
+          <p class="card-desc">${escapeHtml(p.description || '')}</p>
+          ${connectors}
+        </div>
+
+        <div class="card-footer">
+          <button class="btn btn-primary btn-sm use-prompt-btn" type="button">
+            ${icon('play', 12, '', 'currentColor')}
+            <span>Customize</span>
           </button>
 
-          <div class="flex items-center gap-1.5">
-            <button class="quick-copy-btn p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/10 transition-colors" title="Copy raw prompt template" aria-label="Copy prompt">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <div class="card-quick-actions">
+            <button class="btn btn-secondary btn-sm btn-icon-only quick-copy-btn" type="button" title="Copy raw prompt" aria-label="Copy prompt">
+              ${icon('copy', 14)}
             </button>
-            <button class="quick-copy-webex-btn p-2 rounded-xl bg-slate-100 hover:bg-cyan-50 dark:bg-slate-800 dark:hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-slate-200 dark:border-cyan-500/30 transition-colors" title="Copy & Open Webex (${botMeta.name})" aria-label="Copy & Open Webex">
-              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <button class="btn btn-secondary btn-sm btn-icon-only quick-webex-btn" type="button" title="Copy &amp; open Webex (${escapeHtml(bot.name)})" aria-label="Copy and open Webex">
+              ${icon('send', 14)}
             </button>
           </div>
         </div>
-      </div>
+      </article>
     `;
-  }
-
-  _escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 }
 
-// Instantiate and start app on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
   const app = new App();
   app.init();

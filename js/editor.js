@@ -1,188 +1,141 @@
 /**
- * Cisco AI Prompt Navigator — Database Manager & Editor
- * Enables in-browser CRUD, JSON export, JSON import, and reset to defaults.
+ * Cisco AI Prompt Navigator — Dedicated Library Manager View & Prompt Editor Modal
+ * Supports in-browser CRUD, JSON import/export, and factory reset.
  */
 
-import { store } from './prompts-store.js';
-import { showToast, WEBEX_BOTS } from './webex.js';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js';
+import { icon } from './icons.js';
+import { escapeHtml, getBotMeta, showToast } from './webex.js';
 
-class DbEditor {
+class LibraryManager {
   constructor() {
-    this.modalEl = null;
     this.editModalEl = null;
     this.editingPromptId = null;
     this.searchTerm = '';
   }
 
   init() {
-    this.modalEl = document.getElementById('manage-db-modal');
     this.editModalEl = document.getElementById('edit-prompt-modal');
-    if (!this.modalEl || !this.editModalEl) return;
 
-    // Open DB Manager button in top app bar
-    const openBtn = document.getElementById('manage-db-btn');
-    if (openBtn) {
-      openBtn.addEventListener('click', () => this.open());
-    }
+    document.getElementById('db-add-new-btn')?.addEventListener('click', () => this.openAddModal());
 
-    // Close buttons
-    const closeBtn = document.getElementById('close-manage-db-btn');
-    if (closeBtn) closeBtn.addEventListener('click', () => this.close());
-
-    this.modalEl.addEventListener('click', (e) => {
-      if (e.target === this.modalEl) this.close();
+    document.getElementById('db-export-btn')?.addEventListener('click', () => {
+      store.exportToJSON();
+      showToast('Prompt library exported as JSON.', 'success');
     });
 
-    const closeEditBtn = document.getElementById('close-edit-prompt-btn');
-    if (closeEditBtn) closeEditBtn.addEventListener('click', () => this.closeEditModal());
+    const importInput = document.getElementById('db-import-file');
+    document.getElementById('db-import-btn')?.addEventListener('click', () => importInput?.click());
+    importInput?.addEventListener('change', (e) => this.handleFileImport(e));
 
-    this.editModalEl.addEventListener('click', (e) => {
+    document.getElementById('db-reset-btn')?.addEventListener('click', () => {
+      if (confirm('Reset the prompt library back to factory defaults? All custom additions and edits will be cleared.')) {
+        store.resetToDefaults();
+        showToast('Library restored to factory defaults.', 'info');
+      }
+    });
+
+    document.getElementById('close-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
+    document.getElementById('cancel-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
+
+    this.editModalEl?.addEventListener('click', (e) => {
       if (e.target === this.editModalEl) this.closeEditModal();
     });
 
-    // DB Manager Action Buttons
-    const exportBtn = document.getElementById('db-export-btn');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        store.exportToJSON();
-        showToast('Prompt library exported successfully!', 'success');
-      });
-    }
-
-    const resetBtn = document.getElementById('db-reset-btn');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        if (confirm('Are you sure you want to reset the prompt library to factory defaults? All custom edits will be cleared.')) {
-          store.resetToDefaults();
-          showToast('Prompt library reset to defaults.', 'info');
-          this.renderTable();
-        }
-      });
-    }
-
-    const importInput = document.getElementById('db-import-file');
-    if (importInput) {
-      importInput.addEventListener('change', (e) => this.handleFileImport(e));
-    }
-
-    const importTriggerBtn = document.getElementById('db-import-btn');
-    if (importTriggerBtn && importInput) {
-      importTriggerBtn.addEventListener('click', () => importInput.click());
-    }
-
-    const addNewBtn = document.getElementById('db-add-new-btn');
-    if (addNewBtn) {
-      addNewBtn.addEventListener('click', () => this.openAddModal());
-    }
-
-    // Search filter within DB Manager
-    const dbSearchInput = document.getElementById('db-search-input');
-    if (dbSearchInput) {
-      dbSearchInput.addEventListener('input', (e) => {
-        this.searchTerm = e.target.value.toLowerCase();
-        this.renderTable();
-      });
-    }
-
-    // Edit Form Save
-    const editForm = document.getElementById('edit-prompt-form');
-    if (editForm) {
-      editForm.addEventListener('submit', (e) => this.handleSavePrompt(e));
-    }
+    document.getElementById('edit-prompt-form')?.addEventListener('submit', (e) => this.handleSavePrompt(e));
   }
 
-  open() {
-    this.searchTerm = '';
-    const dbSearchInput = document.getElementById('db-search-input');
-    if (dbSearchInput) dbSearchInput.value = '';
-    this.renderTable();
-    this.modalEl.classList.add('active');
-    if (window.lucide) lucide.createIcons();
+  isEditModalOpen() {
+    return Boolean(this.editModalEl && this.editModalEl.classList.contains('active'));
   }
 
-  close() {
-    this.modalEl.classList.remove('active');
+  setSearchTerm(term) {
+    this.searchTerm = (term || '').toLowerCase().trim();
   }
 
   renderTable() {
-    const tableBody = document.getElementById('db-table-body');
+    const tbody = document.getElementById('db-table-body');
     const statsEl = document.getElementById('db-stats-badge');
-    if (!tableBody) return;
+    if (!tbody) return;
 
-    const allPrompts = store.getAllPrompts();
-    const filtered = allPrompts.filter(p => {
+    const all = store.getAllPrompts();
+    const filtered = all.filter(p => {
       if (!this.searchTerm) return true;
+      const q = this.searchTerm;
       return (
-        p.title.toLowerCase().includes(this.searchTerm) ||
-        (p.role && p.role.toLowerCase().includes(this.searchTerm)) ||
-        (p.category && p.category.toLowerCase().includes(this.searchTerm))
+        (p.title && p.title.toLowerCase().includes(q)) ||
+        (p.role && p.role.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q)) ||
+        (Array.isArray(p.connectors) && p.connectors.some(c => c.toLowerCase().includes(q))) ||
+        (Array.isArray(p.tags) && p.tags.some(t => t.toLowerCase().includes(q)))
       );
     });
 
     if (statsEl) {
-      statsEl.textContent = `${allPrompts.length} Prompts (${store.customPrompts.size} custom/edited)`;
+      const customCount = store.customPrompts.size;
+      statsEl.textContent = customCount > 0
+        ? `${filtered.length} of ${all.length} prompts · ${customCount} custom`
+        : `${filtered.length} prompt${filtered.length === 1 ? '' : 's'}`;
     }
 
     if (filtered.length === 0) {
-      tableBody.innerHTML = `
+      tbody.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align: center; padding: 2rem; color: var(--md-sys-color-outline);">
-            No prompts found matching "${this._escapeHtml(this.searchTerm)}"
+          <td colspan="5" style="text-align:center;padding:36px 16px;color:var(--mds-text-muted);">
+            No prompts match "${escapeHtml(this.searchTerm)}".
           </td>
         </tr>
       `;
       return;
     }
 
-    tableBody.innerHTML = filtered.map(p => {
-      const botName = p.target_bot === 'my_agent' ? 'My Agent' : 'Circuit';
-      const customTag = p.is_custom ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20 ml-1">Custom</span>' : '';
+    tbody.innerHTML = filtered.map(p => {
+      const bot = getBotMeta(p.target_bot);
+      const roleLabel = ROLE_SHORT_LABELS[p.role] || p.role || 'General';
+      const customTag = p.is_custom ? '<span class="custom-pill">Custom</span>' : '';
+      const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
+        ? p.connectors.slice(0, 3).map(c => `<span class="connector-tag">${escapeHtml(c)}</span>`).join(' ')
+        : '<span style="color:var(--mds-text-muted);">—</span>';
 
       return `
-        <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
-          <td class="py-3 px-4">
-            <div class="font-semibold text-slate-900 dark:text-white">
-              ${this._escapeHtml(p.title)} ${customTag}
-            </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              ${this._escapeHtml(p.category || 'General')}
-            </div>
+        <tr>
+          <td>
+            <div class="table-prompt-title">${escapeHtml(p.title)} ${customTag}</div>
+            <div class="table-prompt-cat">${escapeHtml(p.category || 'General')}</div>
           </td>
-          <td class="py-3 px-4 text-slate-600 dark:text-slate-300">${this._escapeHtml(p.role || 'General')}</td>
-          <td class="py-3 px-4">
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium ${
-              p.target_bot === 'my_agent'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
-                : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20'
-            }">${botName}</span>
+          <td style="color:var(--mds-text-secondary);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
+          <td>
+            <span class="bot-badge ${bot.badgeClass}">
+              <span class="bot-dot ${bot.dotClass}"></span>
+              ${escapeHtml(bot.name)}
+            </span>
           </td>
-          <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-            <button class="edit-prompt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium border border-slate-200 dark:border-white/10 transition-colors" data-id="${p.id}">
-              Edit
-            </button>
-            <button class="delete-prompt-btn px-2.5 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium transition-colors" data-id="${p.id}">
-              Delete
-            </button>
+          <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${connectors}</div></td>
+          <td style="text-align:right;white-space:nowrap;">
+            <div class="table-actions">
+              <button class="btn btn-secondary btn-sm edit-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Edit prompt">
+                ${icon('pencil', 13)}
+                <span>Edit</span>
+              </button>
+              <button class="btn btn-danger-ghost btn-sm btn-icon-only delete-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Delete prompt" aria-label="Delete prompt">
+                ${icon('trash', 14)}
+              </button>
+            </div>
           </td>
         </tr>
       `;
     }).join('');
 
-    // Attach row button events
-    tableBody.querySelectorAll('.edit-prompt-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-id');
-        this.openEditModal(id);
-      });
+    tbody.querySelectorAll('.edit-prompt-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.openEditModal(btn.getAttribute('data-id')));
     });
 
-    tableBody.querySelectorAll('.delete-prompt-btn').forEach(btn => {
+    tbody.querySelectorAll('.delete-prompt-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
-        if (confirm('Delete this prompt from your library?')) {
+        if (confirm('Delete this prompt from your browser library?')) {
           store.deletePrompt(id);
           showToast('Prompt deleted.', 'info');
-          this.renderTable();
         }
       });
     });
@@ -190,15 +143,18 @@ class DbEditor {
 
   openAddModal() {
     this.editingPromptId = null;
-    document.getElementById('edit-modal-title').textContent = 'Add New Prompt';
+    document.getElementById('edit-modal-title').textContent = 'Add Prompt';
     document.getElementById('edit-prompt-title').value = '';
-    document.getElementById('edit-prompt-role').value = 'Workplace Productivity (Everyone)';
-    document.getElementById('edit-prompt-category').value = 'General';
+    document.getElementById('edit-prompt-role').value = CANONICAL_ROLES[1];
+    document.getElementById('edit-prompt-category').value = '';
     document.getElementById('edit-prompt-bot').value = 'circuit';
+    document.getElementById('edit-prompt-connectors').value = 'Webex';
     document.getElementById('edit-prompt-desc').value = '';
     document.getElementById('edit-prompt-template').value = '';
     document.getElementById('edit-prompt-tags').value = '';
+    document.getElementById('edit-prompt-ae').checked = false;
     this.editModalEl.classList.add('active');
+    setTimeout(() => document.getElementById('edit-prompt-title').focus(), 140);
   }
 
   openEditModal(promptId) {
@@ -208,18 +164,30 @@ class DbEditor {
     this.editingPromptId = promptId;
     document.getElementById('edit-modal-title').textContent = 'Edit Prompt';
     document.getElementById('edit-prompt-title').value = prompt.title || '';
-    document.getElementById('edit-prompt-role').value = prompt.role || 'Workplace Productivity (Everyone)';
+
+    const roleSelect = document.getElementById('edit-prompt-role');
+    if (prompt.role && !Array.from(roleSelect.options).some(o => o.value === prompt.role)) {
+      const opt = document.createElement('option');
+      opt.value = prompt.role;
+      opt.textContent = prompt.role;
+      roleSelect.appendChild(opt);
+    }
+    roleSelect.value = prompt.role || CANONICAL_ROLES[1];
+
     document.getElementById('edit-prompt-category').value = prompt.category || '';
     document.getElementById('edit-prompt-bot').value = prompt.target_bot || 'circuit';
+    document.getElementById('edit-prompt-connectors').value = Array.isArray(prompt.connectors) ? prompt.connectors.join(', ') : '';
     document.getElementById('edit-prompt-desc').value = prompt.description || '';
     document.getElementById('edit-prompt-template').value = prompt.template || '';
     document.getElementById('edit-prompt-tags').value = Array.isArray(prompt.tags) ? prompt.tags.join(', ') : '';
+    document.getElementById('edit-prompt-ae').checked = store.isSpotlightPrompt(prompt);
 
     this.editModalEl.classList.add('active');
+    setTimeout(() => document.getElementById('edit-prompt-title').focus(), 140);
   }
 
   closeEditModal() {
-    this.editModalEl.classList.remove('active');
+    this.editModalEl?.classList.remove('active');
     this.editingPromptId = null;
   }
 
@@ -227,71 +195,71 @@ class DbEditor {
     e.preventDefault();
     const title = document.getElementById('edit-prompt-title').value.trim();
     const role = document.getElementById('edit-prompt-role').value.trim();
-    const category = document.getElementById('edit-prompt-category').value.trim();
-    const bot = document.getElementById('edit-prompt-bot').value;
-    const desc = document.getElementById('edit-prompt-desc').value.trim();
+    const category = document.getElementById('edit-prompt-category').value.trim() || 'General';
+    const target_bot = document.getElementById('edit-prompt-bot').value;
+    const connectors = document.getElementById('edit-prompt-connectors').value
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    const description = document.getElementById('edit-prompt-desc').value.trim();
     const template = document.getElementById('edit-prompt-template').value.trim();
-    const rawTags = document.getElementById('edit-prompt-tags').value;
-    const tags = rawTags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    const tags = document.getElementById('edit-prompt-tags').value
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    const is_ae_top10 = document.getElementById('edit-prompt-ae').checked || role === 'Account Executive Spotlight';
 
     if (!title || !template) {
-      alert('Title and Prompt Template are required.');
+      showToast('Title and Prompt Template are required.', 'error');
       return;
     }
 
-    const promptObj = {
-      id: this.editingPromptId || ('prompt_' + Date.now()),
+    const botLabel =
+      target_bot === 'my_agent'
+        ? 'My Agent (Skills & Tools)'
+        : target_bot === 'both'
+          ? 'Circuit AI & My Agent'
+          : 'Circuit AI Chat';
+
+    store.savePrompt({
+      id: this.editingPromptId || undefined,
       title,
       role,
-      category: category || 'General',
-      target_bot: bot,
-      bot_label: bot === 'my_agent' ? 'My Agent (Skills & Tools)' : 'Circuit AI Chat',
-      description: desc,
+      category,
+      target_bot,
+      bot_label: botLabel,
+      connectors: connectors.length > 0 ? connectors : ['Webex'],
+      description,
       template,
       tags,
-      is_ae_top10: role === 'Account Executive Spotlight',
-      connectors: bot === 'my_agent' ? ['Webex', 'Enterprise Connectors'] : ['Webex']
-    };
+      is_ae_top10
+    });
 
-    store.savePrompt(promptObj);
-    showToast('Prompt saved successfully!', 'success');
+    showToast(this.editingPromptId ? 'Prompt updated.' : 'Prompt added to library.', 'success');
     this.closeEditModal();
-    this.renderTable();
   }
 
   handleFileImport(e) {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = (ev) => {
       try {
-        const json = JSON.parse(event.target.result);
-        if (!Array.isArray(json)) {
-          throw new Error('Imported JSON must be an array of prompts.');
+        const parsed = JSON.parse(ev.target.result);
+        if (!Array.isArray(parsed)) {
+          throw new Error('JSON file must contain an array of prompt objects.');
         }
-
-        const mode = confirm('Click OK to merge imported prompts into your current library.\nClick Cancel to replace entire library.') ? 'merge' : 'replace';
-        store.importFromJSON(json, mode);
-        showToast(`Imported ${json.length} prompts successfully!`, 'success');
-        this.renderTable();
+        const merge = confirm('Click OK to merge imported prompts into your library.\nClick Cancel to replace the entire library.');
+        const count = store.importFromJSON(parsed, merge ? 'merge' : 'replace');
+        showToast(`Imported ${count} prompt${count === 1 ? '' : 's'}.`, 'success');
       } catch (err) {
-        alert('Failed to import JSON: ' + err.message);
+        showToast(`Import failed: ${err.message}`, 'error', 4000);
       }
     };
     reader.readAsText(file);
     e.target.value = '';
   }
-
-  _escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
 }
 
-export const dbEditor = new DbEditor();
+export const libraryManager = new LibraryManager();

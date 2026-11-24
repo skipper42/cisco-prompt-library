@@ -1,69 +1,72 @@
 /**
- * Cisco AI Prompt Navigator — Webex Protocol & Clipboard Handler
- * Manages 1:1 chat deep links for Circuit and My Agent bots.
+ * Cisco AI Prompt Navigator — Webex Protocol, Clipboard, HTML Escape & Toasts
  */
+
+import { icon } from './icons.js';
 
 export const WEBEX_BOTS = {
   circuit: {
-    name: 'Circuit AI Chat',
+    name: 'Circuit AI',
     email: 'enterprise-chat-ai@webex.bot',
-    badgeClass: 'circuit',
-    description: 'General enterprise generative AI chat & research'
+    badgeClass: 'bot-badge--circuit',
+    dotClass: 'bot-dot--circuit'
   },
   my_agent: {
     name: 'My Agent',
     email: 'circuitpulse@webex.bot',
-    badgeClass: 'agent',
-    description: 'Autonomous skills, connectors & tool automations'
+    badgeClass: 'bot-badge--agent',
+    dotClass: 'bot-dot--agent'
+  },
+  both: {
+    name: 'Circuit + My Agent',
+    email: 'enterprise-chat-ai@webex.bot',
+    badgeClass: 'bot-badge--both',
+    dotClass: 'bot-dot--both'
   }
 };
 
-/**
- * Copies text cleanly to clipboard with fallback.
- */
+export function getBotMeta(botKey) {
+  return WEBEX_BOTS[botKey] || WEBEX_BOTS.circuit;
+}
+
+export function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 export async function copyToClipboard(text) {
   if (!text) return false;
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
       return true;
-    } else {
-      // Fallback for non-https or legacy environments
-      const textArea = document.createElement('textarea');
-      textArea.value = text;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-999999px';
-      textArea.style.top = '-999999px';
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      const successful = document.execCommand('copy');
-      textArea.remove();
-      return successful;
     }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-999999px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
   } catch (err) {
-    console.error('Failed to copy to clipboard:', err);
+    console.error('Clipboard copy failed:', err);
     return false;
   }
 }
 
-/**
- * Launches Webex 1:1 chat window with the target bot email.
- */
 export function openWebexBot(botKey) {
-  const bot = WEBEX_BOTS[botKey] || WEBEX_BOTS.circuit;
-  const email = bot.email;
-  
-  // Protocol URL scheme for Cisco Webex Teams / App
-  const protocolUrl = `webexteams://im?email=${encodeURIComponent(email)}`;
-  
-  // Try launching native Webex client protocol
-  window.location.href = protocolUrl;
+  const bot = getBotMeta(botKey);
+  window.location.href = `webexteams://im?email=${encodeURIComponent(bot.email)}`;
 }
 
-/**
- * Display a tactile Material 3 toast notification
- */
 export function showToast(message, type = 'info', duration = 3000) {
   let container = document.getElementById('toast-container');
   if (!container) {
@@ -73,20 +76,16 @@ export function showToast(message, type = 'info', duration = 3000) {
     document.body.appendChild(container);
   }
 
+  const iconName = type === 'success' ? 'check' : type === 'error' ? 'alertCircle' : 'info';
   const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-  
-  const iconSvg = type === 'success' 
-    ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`
-    : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
-
-  toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+  toast.className = `toast toast--${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icon(iconName, 16)}</span><span>${escapeHtml(message)}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.style.opacity = '0';
-    toast.style.transform = 'translateY(10px)';
-    toast.style.transition = 'all 0.25s ease';
-    setTimeout(() => toast.remove(), 250);
+    toast.style.transform = 'translateY(8px)';
+    toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+    setTimeout(() => toast.remove(), 220);
   }, duration);
 }

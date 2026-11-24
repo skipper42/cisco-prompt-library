@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131a23"/>
+      <stop offset="100%" stop-color="#0b1118"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="8" y1="48" x2="56" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b76ea"/>
+      <stop offset="65%" stop-color="#00bceb"/>
+      <stop offset="100%" stop-color="#63fff7"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+  <!-- Cisco bridge bars reimagined as clean prompt waveform -->
+  <g stroke="url(#accent)" stroke-width="3.6" stroke-linecap="round">
+    <line x1="14" y1="30" x2="14" y2="38"/>
+    <line x1="23" y1="22" x2="23" y2="42"/>
+    <line x1="32" y1="15" x2="32" y2="45"/>
+    <line x1="41" y1="22" x2="41" y2="42"/>
+    <line x1="50" y1="30" x2="50" y2="38"/>
+  </g>
+  <circle cx="32" cy="52" r="2.2" fill="#63fff7"/>
+</svg>

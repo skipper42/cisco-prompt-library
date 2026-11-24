@@ -1,45 +1,61 @@
 /**
- * Cisco AI Prompt Navigator — Prompts Data Store
- * Handles CRUD operations, local storage persistence, JSON import/export.
+ * Cisco AI Prompt Navigator — Data Store
+ * Handles prompt CRUD, LocalStorage persistence, pinned favorites, theme & rail state.
  */
 
 const STORAGE_KEY_PROMPTS = 'cisco_prompts_custom_v1';
 const STORAGE_KEY_DELETED = 'cisco_prompts_deleted_v1';
+const STORAGE_KEY_PINNED = 'cisco_prompts_pinned_v1';
 const STORAGE_KEY_WIZARD = 'cisco_prompts_wizard_v1';
 const STORAGE_KEY_THEME = 'cisco_prompts_theme_v1';
+const STORAGE_KEY_THEME_LEGACY = 'cisco_prompts_theme';
+const STORAGE_KEY_RAIL = 'cisco_prompts_rail_collapsed_v1';
+
+export const CANONICAL_ROLES = [
+  'Account Executive Spotlight',
+  'Workplace Productivity (Everyone)',
+  'Sales & Renewals',
+  'People Leaders & HR',
+  'Finance, Procurement & Operations',
+  'Communications, Marketing & UX Design'
+];
+
+export const ROLE_SHORT_LABELS = {
+  'Workplace Productivity (Everyone)': 'Workplace Productivity',
+  'Sales & Renewals': 'Sales & Renewals',
+  'People Leaders & HR': 'People Leaders & HR',
+  'Finance, Procurement & Operations': 'Finance & Operations',
+  'Communications, Marketing & UX Design': 'Comms, Marketing & UX'
+};
 
 class PromptsStore {
   constructor() {
     this.defaultPrompts = [];
-    this.customPrompts = new Map(); // id -> prompt
+    this.customPrompts = new Map();
     this.deletedPromptIds = new Set();
+    this.pinnedIds = new Set();
     this.listeners = [];
   }
 
-  /**
-   * Initializes the store from default-prompts.json and LocalStorage
-   */
   async init() {
     try {
       const res = await fetch('data/default-prompts.json');
       if (res.ok) {
         this.defaultPrompts = await res.json();
-      } else {
-        console.warn('Failed to load default-prompts.json, using empty array');
-        this.defaultPrompts = [];
       }
     } catch (err) {
       console.error('Error fetching default prompts:', err);
       this.defaultPrompts = [];
     }
 
-    // Load custom overrides from localStorage
     try {
       const storedCustom = localStorage.getItem(STORAGE_KEY_PROMPTS);
       if (storedCustom) {
         const arr = JSON.parse(storedCustom);
         if (Array.isArray(arr)) {
-          arr.forEach(p => this.customPrompts.set(p.id, p));
+          arr.forEach(p => {
+            if (p && p.id) this.customPrompts.set(p.id, p);
+          });
         }
       }
 
@@ -50,75 +66,89 @@ class PromptsStore {
           arr.forEach(id => this.deletedPromptIds.add(id));
         }
       }
+
+      const storedPinned = localStorage.getItem(STORAGE_KEY_PINNED);
+      if (storedPinned) {
+        const arr = JSON.parse(storedPinned);
+        if (Array.isArray(arr)) {
+          arr.forEach(id => this.pinnedIds.add(id));
+        }
+      }
     } catch (err) {
-      console.error('Error loading prompts from localStorage:', err);
+      console.error('Error hydrating localStorage state:', err);
     }
 
     this.notify();
   }
 
-  /**
-   * Returns merged prompt list (defaults - deleted + custom overrides/additions)
-   */
+  isSpotlightPrompt(prompt) {
+    return Boolean(prompt && (prompt.is_ae_top10 === true || prompt.role === 'Account Executive Spotlight'));
+  }
+
   getAllPrompts() {
     const list = [];
-    const seenIds = new Set();
+    const seen = new Set();
 
-    // 1. Add custom prompts first (they override defaults)
+    // Custom additions/overrides first
     for (const [id, prompt] of this.customPrompts.entries()) {
       if (!this.deletedPromptIds.has(id)) {
-        list.push({ ...prompt, is_custom: true });
-        seenIds.add(id);
+        list.push({ ...prompt, is_custom: true, is_pinned: this.pinnedIds.has(id) });
+        seen.add(id);
       }
     }
 
-    // 2. Add defaults that haven't been overridden or deleted
+    // Remaining defaults
     for (const prompt of this.defaultPrompts) {
-      if (!seenIds.has(prompt.id) && !this.deletedPromptIds.has(prompt.id)) {
-        list.push({ ...prompt, is_custom: false });
-        seenIds.add(prompt.id);
+      if (!seen.has(prompt.id) && !this.deletedPromptIds.has(prompt.id)) {
+        list.push({ ...prompt, is_custom: false, is_pinned: this.pinnedIds.has(prompt.id) });
+        seen.add(prompt.id);
       }
     }
 
     return list;
   }
 
-  /**
-   * Get a single prompt by ID
-   */
   getPromptById(id) {
     if (this.deletedPromptIds.has(id)) return null;
-    if (this.customPrompts.has(id)) return this.customPrompts.get(id);
-    return this.defaultPrompts.find(p => p.id === id) || null;
+    const raw = this.customPrompts.has(id)
+      ? this.customPrompts.get(id)
+      : this.defaultPrompts.find(p => p.id === id) || null;
+    if (!raw) return null;
+    return {
+      ...raw,
+      is_custom: this.customPrompts.has(id),
+      is_pinned: this.pinnedIds.has(id)
+    };
   }
 
-  /**
-   * Add or update a prompt
-   */
   savePrompt(prompt) {
-    if (!prompt.id) {
-      prompt.id = 'custom_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
-    }
-    this.deletedPromptIds.delete(prompt.id);
-    this.customPrompts.set(prompt.id, prompt);
+    const existing = prompt.id ? this.getPromptById(prompt.id) : null;
+    const id = prompt.id || ('custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+
+    // Preserve existing structured `fields` metadata unless explicitly passed
+    const merged = {
+      ...(existing && Array.isArray(existing.fields) ? { fields: existing.fields } : {}),
+      ...prompt,
+      id
+    };
+    delete merged.is_custom;
+    delete merged.is_pinned;
+
+    this.deletedPromptIds.delete(id);
+    this.customPrompts.set(id, merged);
     this._persist();
     this.notify();
-    return prompt;
+    return this.getPromptById(id);
   }
 
-  /**
-   * Delete a prompt
-   */
   deletePrompt(id) {
     this.customPrompts.delete(id);
     this.deletedPromptIds.add(id);
+    this.pinnedIds.delete(id);
     this._persist();
     this.notify();
   }
 
-  /**
-   * Reset library back to factory defaults
-   */
   resetToDefaults() {
     this.customPrompts.clear();
     this.deletedPromptIds.clear();
@@ -127,61 +157,89 @@ class PromptsStore {
     this.notify();
   }
 
-  /**
-   * Export complete active prompt library as JSON download
-   */
-  exportToJSON() {
-    const all = this.getAllPrompts();
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(all, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `cisco_prompts_export_${new Date().toISOString().slice(0,10)}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+  isPinned(id) {
+    return this.pinnedIds.has(id);
   }
 
-  /**
-   * Import prompts from JSON array
-   */
+  togglePin(id) {
+    if (this.pinnedIds.has(id)) {
+      this.pinnedIds.delete(id);
+    } else {
+      this.pinnedIds.add(id);
+    }
+    this._persistPins();
+    this.notify();
+    return this.pinnedIds.has(id);
+  }
+
+  getPinnedCount() {
+    const activeIds = new Set(this.getAllPrompts().map(p => p.id));
+    let count = 0;
+    for (const id of this.pinnedIds) {
+      if (activeIds.has(id)) count += 1;
+    }
+    return count;
+  }
+
+  exportToJSON() {
+    const all = this.getAllPrompts().map(({ is_custom, is_pinned, ...rest }) => rest);
+    const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cisco_prompts_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
   importFromJSON(jsonArray, mode = 'merge') {
     if (!Array.isArray(jsonArray)) {
-      throw new Error('Invalid JSON: Must be an array of prompt objects.');
+      throw new Error('Invalid JSON: must be an array of prompt objects.');
     }
 
     if (mode === 'replace') {
       this.customPrompts.clear();
       this.deletedPromptIds.clear();
+      this.defaultPrompts.forEach(p => this.deletedPromptIds.add(p.id));
     }
 
+    let importedCount = 0;
     for (const item of jsonArray) {
-      if (!item.title || !item.template) continue;
-      const id = item.id || ('imported_' + Math.random().toString(36).substr(2, 7));
-      item.id = id;
-      this.customPrompts.set(id, item);
+      if (!item || !item.title || !item.template) continue;
+      const id = item.id || ('imported_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+      const clean = { ...item, id };
+      delete clean.is_custom;
+      delete clean.is_pinned;
+      this.customPrompts.set(id, clean);
       this.deletedPromptIds.delete(id);
+      importedCount += 1;
     }
 
     this._persist();
     this.notify();
+    return importedCount;
   }
 
-  /**
-   * Persist custom and deleted sets to LocalStorage
-   */
   _persist() {
     try {
-      const customArr = Array.from(this.customPrompts.values());
-      localStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(customArr));
+      localStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(Array.from(this.customPrompts.values())));
       localStorage.setItem(STORAGE_KEY_DELETED, JSON.stringify(Array.from(this.deletedPromptIds)));
+      this._persistPins();
     } catch (err) {
-      console.error('Failed to persist to LocalStorage:', err);
+      console.error('Failed to persist prompts:', err);
     }
   }
 
-  /**
-   * Subscribe to changes
-   */
+  _persistPins() {
+    try {
+      localStorage.setItem(STORAGE_KEY_PINNED, JSON.stringify(Array.from(this.pinnedIds)));
+    } catch (err) {
+      console.error('Failed to persist pins:', err);
+    }
+  }
+
   subscribe(callback) {
     this.listeners.push(callback);
     return () => {
@@ -194,7 +252,6 @@ class PromptsStore {
     this.listeners.forEach(cb => cb(all));
   }
 
-  // Wizard preferences helpers
   getWizardState() {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY_WIZARD));
@@ -207,19 +264,24 @@ class PromptsStore {
     localStorage.setItem(STORAGE_KEY_WIZARD, JSON.stringify(state));
   }
 
-  clearWizardState() {
-    localStorage.removeItem(STORAGE_KEY_WIZARD);
-  }
-
-  // Theme preference helpers
   getTheme() {
-    return localStorage.getItem(STORAGE_KEY_THEME) || 'dark';
+    return localStorage.getItem(STORAGE_KEY_THEME) || localStorage.getItem(STORAGE_KEY_THEME_LEGACY) || 'dark';
   }
 
   setTheme(theme) {
     localStorage.setItem(STORAGE_KEY_THEME, theme);
+    localStorage.setItem(STORAGE_KEY_THEME_LEGACY, theme);
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('light', theme === 'light');
+  }
+
+  getRailCollapsed() {
+    return localStorage.getItem(STORAGE_KEY_RAIL) === 'true';
+  }
+
+  setRailCollapsed(collapsed) {
+    localStorage.setItem(STORAGE_KEY_RAIL, String(Boolean(collapsed)));
   }
 }
 
