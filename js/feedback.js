@@ -1,0 +1,227 @@
+/**
+ * Cisco AI Prompt Navigator — Native <dialog> Feedback & Prompt Suggestion Module
+ * Posts JSON to the same-origin Cloudflare Worker (/api/feedback -> Webex Space).
+ */
+
+import { store } from './prompts-store.js';
+import { escapeHtml, getBotMeta, showToast } from './webex.js';
+
+const FEEDBACK_ENDPOINT =
+  window.location.hostname === 'nav.yappit.org'
+    ? '/api/feedback'
+    : 'https://nav.yappit.org/api/feedback';
+
+class FeedbackDialog {
+  constructor() {
+    this.dialogEl = null;
+    this.mode = 'feedback'; // 'feedback' | 'suggestion'
+    this.activePrompt = null;
+    this.sentiment = 'needs_tweak';
+    this.triggerEl = null;
+  }
+
+  init() {
+    this.dialogEl = document.getElementById('feedback-dialog');
+    if (!this.dialogEl) return;
+
+    document.getElementById('close-feedback-btn')?.addEventListener('click', () => this.close());
+    document.getElementById('cancel-feedback-btn')?.addEventListener('click', () => this.close());
+
+    // Backdrop click dismissal
+    this.dialogEl.addEventListener('click', (e) => {
+      if (e.target === this.dialogEl) this.close();
+    });
+
+    this.dialogEl.addEventListener('close', () => {
+      const trigger = this.triggerEl;
+      this.triggerEl = null;
+      if (trigger && typeof trigger.focus === 'function') {
+        requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+      }
+    });
+
+    // Sentiment toggle buttons
+    this.dialogEl.querySelectorAll('.sentiment-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.sentiment = btn.getAttribute('data-sentiment');
+        this._syncSentimentButtons();
+      });
+    });
+
+    document.getElementById('feedback-form')?.addEventListener('submit', (e) => this.handleSubmit(e));
+  }
+
+  openForPrompt(prompt, triggerEl = null) {
+    if (!this.dialogEl || !prompt) return;
+    this.mode = 'feedback';
+    this.activePrompt = prompt;
+    this.sentiment = 'needs_tweak';
+    this.triggerEl = triggerEl;
+
+    const bot = getBotMeta(prompt.target_bot);
+
+    document.getElementById('feedback-eyebrow').textContent = 'Webex Prompt Feedback';
+    document.getElementById('feedback-modal-title').textContent = 'Share Feedback on Prompt';
+    document.getElementById('feedback-prompt-context').hidden = false;
+    document.getElementById('feedback-sentiment-wrap').hidden = false;
+    document.getElementById('suggestion-fields-wrap').hidden = true;
+
+    document.getElementById('feedback-context-title').textContent = prompt.title;
+    document.getElementById('feedback-context-meta').textContent = `${prompt.role || 'General'} · ${prompt.category || 'General'}`;
+    const botBadge = document.getElementById('feedback-context-bot');
+    botBadge.className = `bot-pill ${bot.pillClass}`;
+    botBadge.innerHTML = `<span class="bot-dot ${bot.dotClass}"></span>${escapeHtml(bot.name)}`;
+
+    document.getElementById('feedback-comment-label').textContent = 'Comments or Suggested Refinement';
+    const commentEl = document.getElementById('feedback-comment');
+    commentEl.placeholder = 'What worked well, what was missing, or how should we improve this prompt?';
+    commentEl.required = false;
+    commentEl.value = '';
+
+    document.getElementById('suggest-title').required = false;
+    document.getElementById('feedback-sender').value = store.getSavedSender();
+    document.getElementById('feedback-honeypot').value = '';
+    document.getElementById('submit-feedback-label').textContent = 'Send to Webex';
+    this._clearStatus();
+    this._syncSentimentButtons();
+
+    this.dialogEl.showModal();
+    requestAnimationFrame(() => commentEl.focus());
+  }
+
+  openSuggestion(triggerEl = null) {
+    if (!this.dialogEl) return;
+    this.mode = 'suggestion';
+    this.activePrompt = null;
+    this.triggerEl = triggerEl;
+
+    document.getElementById('feedback-eyebrow').textContent = 'Team Prompt Backlog';
+    document.getElementById('feedback-modal-title').textContent = 'Suggest a New Prompt';
+    document.getElementById('feedback-prompt-context').hidden = true;
+    document.getElementById('feedback-sentiment-wrap').hidden = true;
+    document.getElementById('suggestion-fields-wrap').hidden = false;
+
+    const titleEl = document.getElementById('suggest-title');
+    titleEl.value = '';
+    titleEl.required = true;
+
+    document.getElementById('feedback-comment-label').textContent = 'Use Case or Draft Prompt';
+    const commentEl = document.getElementById('feedback-comment');
+    commentEl.placeholder = 'Describe the workflow this prompt should solve, or paste a draft prompt template...';
+    commentEl.required = true;
+    commentEl.value = '';
+
+    document.getElementById('feedback-sender').value = store.getSavedSender();
+    document.getElementById('feedback-honeypot').value = '';
+    document.getElementById('submit-feedback-label').textContent = 'Submit Suggestion';
+    this._clearStatus();
+
+    this.dialogEl.showModal();
+    requestAnimationFrame(() => titleEl.focus());
+  }
+
+  close() {
+    if (this.dialogEl?.open) this.dialogEl.close();
+  }
+
+  _syncSentimentButtons() {
+    this.dialogEl?.querySelectorAll('.sentiment-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-sentiment') === this.sentiment));
+    });
+  }
+
+  _showError(msg) {
+    const el = document.getElementById('feedback-status');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  _clearStatus() {
+    const el = document.getElementById('feedback-status');
+    if (el) {
+      el.hidden = true;
+      el.textContent = '';
+    }
+  }
+
+  async handleSubmit(e) {
+    e.preventDefault();
+    this._clearStatus();
+
+    const submitBtn = document.getElementById('submit-feedback-btn');
+    const submitLabel = document.getElementById('submit-feedback-label');
+    const sender = document.getElementById('feedback-sender').value.trim();
+    const comment = document.getElementById('feedback-comment').value.trim();
+    const honeypot = document.getElementById('feedback-honeypot').value;
+
+    if (sender) store.setSavedSender(sender);
+
+    let payload;
+    if (this.mode === 'suggestion') {
+      const title = document.getElementById('suggest-title').value.trim();
+      const role = document.getElementById('suggest-role').value;
+      const target_bot = document.getElementById('suggest-bot').value;
+      if (!title || !comment) {
+        this._showError('Please provide both a prompt title and use case / draft.');
+        return;
+      }
+      payload = {
+        type: 'suggestion',
+        title,
+        role,
+        target_bot,
+        comment,
+        sender,
+        website: honeypot,
+        page_url: window.location.href
+      };
+    } else {
+      const bot = getBotMeta(this.activePrompt?.target_bot);
+      payload = {
+        type: 'feedback',
+        prompt_id: this.activePrompt?.id || '',
+        prompt_title: this.activePrompt?.title || '',
+        role: this.activePrompt?.role || '',
+        target_bot: bot.name,
+        sentiment: this.sentiment,
+        comment,
+        sender,
+        website: honeypot,
+        page_url: window.location.href
+      };
+    }
+
+    const origLabel = submitLabel.textContent;
+    submitBtn.disabled = true;
+    submitLabel.textContent = 'Sending...';
+
+    try {
+      const res = await fetch(FEEDBACK_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.ok) {
+        throw new Error(body.error || `Request failed (${res.status})`);
+      }
+
+      this.close();
+      showToast(
+        this.mode === 'suggestion'
+          ? 'Prompt suggestion sent to the team Webex Space.'
+          : 'Feedback sent to the team Webex Space. Thank you!',
+        'success',
+        3600
+      );
+    } catch (err) {
+      this._showError(`Could not send feedback right now: ${err.message}`);
+    } finally {
+      submitBtn.disabled = false;
+      submitLabel.textContent = origLabel;
+    }
+  }
+}
+
+export const feedbackDialog = new FeedbackDialog();

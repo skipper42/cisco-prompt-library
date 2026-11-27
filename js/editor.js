@@ -1,6 +1,5 @@
 /**
- * Cisco AI Prompt Navigator — Dedicated Library Manager View & Prompt Editor Modal
- * Supports in-browser CRUD, JSON import/export, and factory reset.
+ * Cisco AI Prompt Navigator — Dedicated Library Manager View & Native <dialog> Editor
  */
 
 import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js';
@@ -9,13 +8,13 @@ import { escapeHtml, getBotMeta, showToast } from './webex.js';
 
 class LibraryManager {
   constructor() {
-    this.editModalEl = null;
+    this.editDialogEl = null;
     this.editingPromptId = null;
     this.searchTerm = '';
   }
 
   init() {
-    this.editModalEl = document.getElementById('edit-prompt-modal');
+    this.editDialogEl = document.getElementById('edit-prompt-modal');
 
     document.getElementById('db-add-new-btn')?.addEventListener('click', () => this.openAddModal());
 
@@ -35,28 +34,24 @@ class LibraryManager {
       }
     });
 
+    document.getElementById('library-search-input')?.addEventListener('input', (e) => {
+      this.searchTerm = e.target.value.toLowerCase().trim();
+      this.renderTable();
+    });
+
     document.getElementById('close-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
     document.getElementById('cancel-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
 
-    this.editModalEl?.addEventListener('click', (e) => {
-      if (e.target === this.editModalEl) this.closeEditModal();
+    this.editDialogEl?.addEventListener('click', (e) => {
+      if (e.target === this.editDialogEl) this.closeEditModal();
     });
 
     document.getElementById('edit-prompt-form')?.addEventListener('submit', (e) => this.handleSavePrompt(e));
   }
 
-  isEditModalOpen() {
-    return Boolean(this.editModalEl && this.editModalEl.classList.contains('active'));
-  }
-
-  setSearchTerm(term) {
-    this.searchTerm = (term || '').toLowerCase().trim();
-  }
-
   renderTable() {
     const tbody = document.getElementById('db-table-body');
-    const statsEl = document.getElementById('db-stats-badge');
-    if (!tbody) return;
+    if (!tbody) return 0;
 
     const all = store.getAllPrompts();
     const filtered = all.filter(p => {
@@ -71,41 +66,34 @@ class LibraryManager {
       );
     });
 
-    if (statsEl) {
-      const customCount = store.customPrompts.size;
-      statsEl.textContent = customCount > 0
-        ? `${filtered.length} of ${all.length} prompts · ${customCount} custom`
-        : `${filtered.length} prompt${filtered.length === 1 ? '' : 's'}`;
-    }
-
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align:center;padding:36px 16px;color:var(--mds-text-muted);">
+          <td colspan="5" style="text-align:center;padding:36px 16px;color:var(--theme-muted);">
             No prompts match "${escapeHtml(this.searchTerm)}".
           </td>
         </tr>
       `;
-      return;
+      return 0;
     }
 
     tbody.innerHTML = filtered.map(p => {
       const bot = getBotMeta(p.target_bot);
       const roleLabel = ROLE_SHORT_LABELS[p.role] || p.role || 'General';
-      const customTag = p.is_custom ? '<span class="custom-pill">Custom</span>' : '';
+      const customTag = p.is_custom ? '<span class="custom-tag">Custom</span>' : '';
       const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
-        ? p.connectors.slice(0, 3).map(c => `<span class="connector-tag">${escapeHtml(c)}</span>`).join(' ')
-        : '<span style="color:var(--mds-text-muted);">—</span>';
+        ? p.connectors.slice(0, 3).map(c => `<span class="connector-tag mono">${escapeHtml(c)}</span>`).join(' ')
+        : '<span style="color:var(--theme-muted);">—</span>';
 
       return `
         <tr>
           <td>
-            <div class="table-prompt-title">${escapeHtml(p.title)} ${customTag}</div>
-            <div class="table-prompt-cat">${escapeHtml(p.category || 'General')}</div>
+            <div class="table-title">${escapeHtml(p.title)} ${customTag}</div>
+            <div class="table-sub">${escapeHtml(p.category || 'General')}</div>
           </td>
-          <td style="color:var(--mds-text-secondary);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
+          <td style="color:var(--theme-muted);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
           <td>
-            <span class="bot-badge ${bot.badgeClass}">
+            <span class="bot-pill ${bot.pillClass}">
               <span class="bot-dot ${bot.dotClass}"></span>
               ${escapeHtml(bot.name)}
             </span>
@@ -113,11 +101,11 @@ class LibraryManager {
           <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${connectors}</div></td>
           <td style="text-align:right;white-space:nowrap;">
             <div class="table-actions">
-              <button class="btn btn-secondary btn-sm edit-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Edit prompt">
+              <button class="btn btn-secondary edit-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Edit prompt">
                 ${icon('pencil', 13)}
                 <span>Edit</span>
               </button>
-              <button class="btn btn-danger-ghost btn-sm btn-icon-only delete-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Delete prompt" aria-label="Delete prompt">
+              <button class="btn btn-danger-ghost btn-icon delete-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Delete prompt" aria-label="Delete prompt">
                 ${icon('trash', 14)}
               </button>
             </div>
@@ -139,6 +127,8 @@ class LibraryManager {
         }
       });
     });
+
+    return filtered.length;
   }
 
   openAddModal() {
@@ -153,8 +143,8 @@ class LibraryManager {
     document.getElementById('edit-prompt-template').value = '';
     document.getElementById('edit-prompt-tags').value = '';
     document.getElementById('edit-prompt-ae').checked = false;
-    this.editModalEl.classList.add('active');
-    setTimeout(() => document.getElementById('edit-prompt-title').focus(), 140);
+    this.editDialogEl.showModal();
+    requestAnimationFrame(() => document.getElementById('edit-prompt-title').focus());
   }
 
   openEditModal(promptId) {
@@ -182,12 +172,12 @@ class LibraryManager {
     document.getElementById('edit-prompt-tags').value = Array.isArray(prompt.tags) ? prompt.tags.join(', ') : '';
     document.getElementById('edit-prompt-ae').checked = store.isSpotlightPrompt(prompt);
 
-    this.editModalEl.classList.add('active');
-    setTimeout(() => document.getElementById('edit-prompt-title').focus(), 140);
+    this.editDialogEl.showModal();
+    requestAnimationFrame(() => document.getElementById('edit-prompt-title').focus());
   }
 
   closeEditModal() {
-    this.editModalEl?.classList.remove('active');
+    if (this.editDialogEl?.open) this.editDialogEl.close();
     this.editingPromptId = null;
   }
 

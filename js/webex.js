@@ -8,19 +8,19 @@ export const WEBEX_BOTS = {
   circuit: {
     name: 'Circuit AI',
     email: 'enterprise-chat-ai@webex.bot',
-    badgeClass: 'bot-badge--circuit',
+    pillClass: 'bot-pill--circuit',
     dotClass: 'bot-dot--circuit'
   },
   my_agent: {
     name: 'My Agent',
     email: 'circuitpulse@webex.bot',
-    badgeClass: 'bot-badge--agent',
+    pillClass: 'bot-pill--agent',
     dotClass: 'bot-dot--agent'
   },
   both: {
     name: 'Circuit + My Agent',
     email: 'enterprise-chat-ai@webex.bot',
-    badgeClass: 'bot-badge--both',
+    pillClass: 'bot-pill--both',
     dotClass: 'bot-dot--both'
   }
 };

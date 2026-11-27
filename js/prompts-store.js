@@ -1,15 +1,12 @@
 /**
- * Cisco AI Prompt Navigator — Data Store
- * Handles prompt CRUD, LocalStorage persistence, pinned favorites, theme & rail state.
+ * Cisco AI Prompt Navigator — Data Store (Atlas Theme + LocalStorage Persistence)
  */
 
 const STORAGE_KEY_PROMPTS = 'cisco_prompts_custom_v1';
 const STORAGE_KEY_DELETED = 'cisco_prompts_deleted_v1';
 const STORAGE_KEY_PINNED = 'cisco_prompts_pinned_v1';
-const STORAGE_KEY_WIZARD = 'cisco_prompts_wizard_v1';
-const STORAGE_KEY_THEME = 'cisco_prompts_theme_v1';
-const STORAGE_KEY_THEME_LEGACY = 'cisco_prompts_theme';
-const STORAGE_KEY_RAIL = 'cisco_prompts_rail_collapsed_v1';
+export const STORAGE_KEY_THEME = 'atlas-prompt-nav-theme';
+const STORAGE_KEY_SENDER = 'cisco_prompts_sender_v1';
 
 export const CANONICAL_ROLES = [
   'Account Executive Spotlight',
@@ -53,9 +50,7 @@ class PromptsStore {
       if (storedCustom) {
         const arr = JSON.parse(storedCustom);
         if (Array.isArray(arr)) {
-          arr.forEach(p => {
-            if (p && p.id) this.customPrompts.set(p.id, p);
-          });
+          arr.forEach(p => { if (p && p.id) this.customPrompts.set(p.id, p); });
         }
       }
 
@@ -75,7 +70,7 @@ class PromptsStore {
         }
       }
     } catch (err) {
-      console.error('Error hydrating localStorage state:', err);
+      console.error('Error reading localStorage:', err);
     }
 
     this.notify();
@@ -89,7 +84,6 @@ class PromptsStore {
     const list = [];
     const seen = new Set();
 
-    // Custom additions/overrides first
     for (const [id, prompt] of this.customPrompts.entries()) {
       if (!this.deletedPromptIds.has(id)) {
         list.push({ ...prompt, is_custom: true, is_pinned: this.pinnedIds.has(id) });
@@ -97,7 +91,6 @@ class PromptsStore {
       }
     }
 
-    // Remaining defaults
     for (const prompt of this.defaultPrompts) {
       if (!seen.has(prompt.id) && !this.deletedPromptIds.has(prompt.id)) {
         list.push({ ...prompt, is_custom: false, is_pinned: this.pinnedIds.has(prompt.id) });
@@ -125,7 +118,6 @@ class PromptsStore {
     const existing = prompt.id ? this.getPromptById(prompt.id) : null;
     const id = prompt.id || ('custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
 
-    // Preserve existing structured `fields` metadata unless explicitly passed
     const merged = {
       ...(existing && Array.isArray(existing.fields) ? { fields: existing.fields } : {}),
       ...prompt,
@@ -252,36 +244,26 @@ class PromptsStore {
     this.listeners.forEach(cb => cb(all));
   }
 
-  getWizardState() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY_WIZARD));
-    } catch {
-      return null;
-    }
-  }
-
-  setWizardState(state) {
-    localStorage.setItem(STORAGE_KEY_WIZARD, JSON.stringify(state));
-  }
-
   getTheme() {
-    return localStorage.getItem(STORAGE_KEY_THEME) || localStorage.getItem(STORAGE_KEY_THEME_LEGACY) || 'dark';
+    const stored = localStorage.getItem(STORAGE_KEY_THEME);
+    if (stored === 'light' || stored === 'dark') return stored;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
   setTheme(theme) {
     localStorage.setItem(STORAGE_KEY_THEME, theme);
-    localStorage.setItem(STORAGE_KEY_THEME_LEGACY, theme);
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.classList.toggle('light', theme === 'light');
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
   }
 
-  getRailCollapsed() {
-    return localStorage.getItem(STORAGE_KEY_RAIL) === 'true';
+  getSavedSender() {
+    return localStorage.getItem(STORAGE_KEY_SENDER) || '';
   }
 
-  setRailCollapsed(collapsed) {
-    localStorage.setItem(STORAGE_KEY_RAIL, String(Boolean(collapsed)));
+  setSavedSender(val) {
+    if (val) {
+      localStorage.setItem(STORAGE_KEY_SENDER, val);
+    }
   }
 }
 

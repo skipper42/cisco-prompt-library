@@ -1,27 +1,48 @@
 /**
- * Cisco AI Prompt Navigator — Slide-Over Prompt Builder Drawer (blur 60px)
- * Freeform variable substitution with live highlighted preview & Webex handoff.
+ * Cisco AI Prompt Navigator — Native <dialog> Slide-Over Prompt Builder Drawer
+ * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
 import { store } from './prompts-store.js';
+import { feedbackDialog } from './feedback.js';
 import { icon } from './icons.js';
 import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js';
 
 class PromptBuilder {
   constructor() {
+    this.dialogEl = null;
     this.currentPrompt = null;
     this.fieldValues = {};
-    this.scrimEl = null;
+    this.triggerEl = null;
   }
 
   init() {
-    this.scrimEl = document.getElementById('prompt-builder-drawer');
-    if (!this.scrimEl) return;
+    this.dialogEl = document.getElementById('prompt-builder-drawer');
+    if (!this.dialogEl) return;
 
     document.getElementById('close-builder-btn')?.addEventListener('click', () => this.close());
 
-    this.scrimEl.addEventListener('click', (e) => {
-      if (e.target === this.scrimEl) this.close();
+    // Backdrop click dismissal (native <dialog> outer click)
+    this.dialogEl.addEventListener('click', (e) => {
+      if (e.target === this.dialogEl) {
+        const rect = this.dialogEl.getBoundingClientRect();
+        const outside =
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom;
+        if (outside) this.close();
+      }
+    });
+
+    // Focus restoration on close (Esc, Close button, or backdrop)
+    this.dialogEl.addEventListener('close', () => {
+      const trigger = this.triggerEl;
+      this.triggerEl = null;
+      this.currentPrompt = null;
+      if (trigger && typeof trigger.focus === 'function') {
+        requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+      }
     });
 
     document.getElementById('builder-copy-btn')?.addEventListener('click', () => this.handleCopy());
@@ -33,46 +54,45 @@ class PromptBuilder {
       this._syncPinButton(pinned);
       showToast(pinned ? 'Prompt pinned to favorites.' : 'Prompt unpinned.', 'info', 2000);
     });
+
+    const openFeedback = (e) => {
+      if (!this.currentPrompt) return;
+      const promptRef = this.currentPrompt;
+      feedbackDialog.openForPrompt(promptRef, e.currentTarget);
+    };
+
+    document.getElementById('builder-feedback-btn')?.addEventListener('click', openFeedback);
+    document.getElementById('builder-footer-feedback-btn')?.addEventListener('click', openFeedback);
   }
 
-  isOpen() {
-    return Boolean(this.scrimEl && this.scrimEl.classList.contains('active'));
-  }
-
-  open(prompt) {
-    if (!prompt || !this.scrimEl) return;
+  open(prompt, triggerEl = null) {
+    if (!prompt || !this.dialogEl) return;
     this.currentPrompt = prompt;
     this.fieldValues = {};
+    this.triggerEl = triggerEl;
 
-    const botMeta = getBotMeta(prompt.target_bot);
-    const titleEl = document.getElementById('builder-title');
+    const bot = getBotMeta(prompt.target_bot);
+    document.getElementById('builder-title').textContent = prompt.title;
+
     const descEl = document.getElementById('builder-desc');
+    descEl.textContent = prompt.description || '';
+    descEl.hidden = !prompt.description;
+
     const badgeEl = document.getElementById('builder-bot-badge');
-    const emailEl = document.getElementById('builder-bot-email');
+    badgeEl.className = `bot-pill ${bot.pillClass}`;
+    badgeEl.innerHTML = `<span class="bot-dot ${bot.dotClass}"></span>${escapeHtml(bot.name)}`;
 
-    if (titleEl) titleEl.textContent = prompt.title;
-    if (descEl) {
-      descEl.textContent = prompt.description || '';
-      descEl.style.display = prompt.description ? 'block' : 'none';
-    }
-    if (badgeEl) {
-      badgeEl.className = `bot-badge ${botMeta.badgeClass}`;
-      badgeEl.innerHTML = `<span class="bot-dot ${botMeta.dotClass}"></span>${escapeHtml(botMeta.name)}`;
-    }
-    if (emailEl) emailEl.textContent = botMeta.email;
-
+    document.getElementById('builder-bot-email').textContent = bot.email;
     this._syncPinButton(store.isPinned(prompt.id));
 
-    // Extract variables from template and merge with any configured field metadata
+    // Extract placeholders and merge configured field metadata
     const templateVars = this._extractVariables(prompt.template);
     const fieldsMap = new Map();
     if (Array.isArray(prompt.fields)) {
-      prompt.fields.forEach(f => {
-        if (f && f.name) fieldsMap.set(f.name, f);
-      });
+      prompt.fields.forEach(f => { if (f && f.name) fieldsMap.set(f.name, f); });
     }
 
-    const fieldsToRender = templateVars.map(varName => {
+    const fields = templateVars.map(varName => {
       const existing = fieldsMap.get(varName);
       if (existing) {
         this.fieldValues[varName] = existing.default || '';
@@ -90,14 +110,10 @@ class PromptBuilder {
     const container = document.getElementById('builder-fields-container');
     container.innerHTML = '';
 
-    if (fieldsToRender.length === 0) {
-      container.innerHTML = `
-        <p style="font-size:13px;color:var(--mds-text-muted);padding:4px 0;">
-          No custom variables required. Copy this prompt directly or open Webex to paste it.
-        </p>
-      `;
+    if (fields.length === 0) {
+      container.innerHTML = `<p style="font-size:13.5px;color:var(--theme-muted);">No variables required — copy this prompt directly or open Webex to paste it.</p>`;
     } else {
-      fieldsToRender.forEach((field, idx) => {
+      fields.forEach((field, idx) => {
         const group = document.createElement('div');
         group.className = 'form-group';
         const inputId = `builder-field-${idx}`;
@@ -112,7 +128,7 @@ class PromptBuilder {
         group.innerHTML = `
           <label class="form-label" for="${inputId}">
             <span>${escapeHtml(field.label)}</span>
-            <span class="form-var-code">{${escapeHtml(field.name)}}</span>
+            <span class="form-var-code mono">{${escapeHtml(field.name)}}</span>
           </label>
           ${controlHtml}
         `;
@@ -121,27 +137,23 @@ class PromptBuilder {
 
       container.querySelectorAll('[data-var]').forEach(input => {
         input.addEventListener('input', (e) => {
-          const varName = e.target.getAttribute('data-var');
-          this.fieldValues[varName] = e.target.value;
+          this.fieldValues[e.target.getAttribute('data-var')] = e.target.value;
           this.updateLivePreview();
         });
       });
     }
 
     this.updateLivePreview();
-    this.scrimEl.classList.add('active');
-    document.body.style.overflow = 'hidden';
+    if (!this.dialogEl.open) {
+      this.dialogEl.showModal();
+    }
 
-    // Focus first parameter input for fast keyboard workflow
     const firstInput = container.querySelector('input, textarea');
-    if (firstInput) setTimeout(() => firstInput.focus(), 180);
+    if (firstInput) requestAnimationFrame(() => firstInput.focus());
   }
 
   close() {
-    if (!this.scrimEl) return;
-    this.scrimEl.classList.remove('active');
-    document.body.style.overflow = '';
-    this.currentPrompt = null;
+    if (this.dialogEl?.open) this.dialogEl.close();
   }
 
   _syncPinButton(pinned) {
@@ -192,9 +204,9 @@ class PromptBuilder {
   async handleCopyAndOpenWebex() {
     if (!this.currentPrompt) return;
     await copyToClipboard(this.getGeneratedPromptText(false));
-    const botMeta = getBotMeta(this.currentPrompt.target_bot);
+    const bot = getBotMeta(this.currentPrompt.target_bot);
     openWebexBot(this.currentPrompt.target_bot);
-    showToast(`Copied! Opening Webex (${botMeta.name}) — press Paste`, 'success', 3800);
+    showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
   }
 
   _extractVariables(template) {
