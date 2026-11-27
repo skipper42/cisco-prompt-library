@@ -4,7 +4,7 @@
  */
 
 import { store } from './prompts-store.js';
-import { escapeHtml, getBotMeta, showToast } from './webex.js';
+import { getBotMeta, showToast } from './webex.js';
 
 const FEEDBACK_ENDPOINT =
   window.location.hostname === 'nav.yappit.org'
@@ -58,8 +58,6 @@ class FeedbackDialog {
     this.sentiment = 'needs_tweak';
     this.triggerEl = triggerEl;
 
-    const bot = getBotMeta(prompt.target_bot);
-
     document.getElementById('feedback-eyebrow').textContent = 'Webex Prompt Feedback';
     document.getElementById('feedback-modal-title').textContent = 'Share Feedback on Prompt';
     document.getElementById('feedback-prompt-context').hidden = false;
@@ -68,9 +66,6 @@ class FeedbackDialog {
 
     document.getElementById('feedback-context-title').textContent = prompt.title;
     document.getElementById('feedback-context-meta').textContent = `${prompt.role || 'General'} · ${prompt.category || 'General'}`;
-    const botBadge = document.getElementById('feedback-context-bot');
-    botBadge.className = `bot-pill ${bot.pillClass}`;
-    botBadge.innerHTML = `<span class="bot-dot ${bot.dotClass}"></span>${escapeHtml(bot.name)}`;
 
     document.getElementById('feedback-comment-label').textContent = 'Comments or Suggested Refinement';
     const commentEl = document.getElementById('feedback-comment');
@@ -158,10 +153,10 @@ class FeedbackDialog {
     if (sender) store.setSavedSender(sender);
 
     let payload;
+    const bot = getBotMeta();
     if (this.mode === 'suggestion') {
       const title = document.getElementById('suggest-title').value.trim();
       const role = document.getElementById('suggest-role').value;
-      const target_bot = document.getElementById('suggest-bot').value;
       if (!title || !comment) {
         this._showError('Please provide both a prompt title and use case / draft.');
         return;
@@ -170,14 +165,13 @@ class FeedbackDialog {
         type: 'suggestion',
         title,
         role,
-        target_bot,
+        target_bot: bot.name,
         comment,
         sender,
         website: honeypot,
         page_url: window.location.href
       };
     } else {
-      const bot = getBotMeta(this.activePrompt?.target_bot);
       payload = {
         type: 'feedback',
         prompt_id: this.activePrompt?.id || '',

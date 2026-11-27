@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Cisco AI Prompt Navigator</title>
-  <meta name="description" content="Curated prompt library for Cisco Circuit AI Chat and My Agent Webex bots.">
+  <meta name="description" content="Curated prompt library for Cisco MyAgent (circuitpulse@webex.bot).">
 
   <!-- Synchronous Atlas anti-FOUC dual-theme bootstrapper -->
   <script>
@@ -47,7 +47,7 @@
 
         <a href="#spotlight" data-view="spotlight" id="nav-spotlight" aria-current="page">
           <span data-icon="briefcase" data-size="15"></span>
-          <span>Spotlight</span>
+          <span>AE Spotlight</span>
         </a>
 
         <a href="#catalog" data-view="catalog" id="nav-catalog">
@@ -83,9 +83,9 @@
     <main>
       <section class="atlas-page-header">
         <div>
-          <span class="atlas-eyebrow" id="page-eyebrow">Cisco Internal AI Workflows</span>
+          <span class="atlas-eyebrow" id="page-eyebrow">Account Executive Focus</span>
           <h1 id="view-title">Account Executive Spotlight</h1>
-          <p id="view-subtitle">High-leverage prompts for CCW deal justifications, MBR prep, Cisco Ready inventory, and daily inbox triage.</p>
+          <p id="view-subtitle" hidden></p>
         </div>
 
         <div class="atlas-kpi-strip" aria-label="Catalog metrics">
@@ -110,34 +110,22 @@
         <div id="view-catalog">
           <!-- Single Compact Toolbar -->
           <div class="atlas-toolbar">
-            <div class="atlas-segmented" role="group" aria-label="Filter by AI Bot">
-              <button type="button" data-bot="all" aria-pressed="true">All Bots</button>
-              <button type="button" data-bot="circuit" aria-pressed="false">
-                <span class="bot-dot bot-dot--circuit"></span>
-                Circuit AI
+            <label class="atlas-search toolbar-search">
+              <span data-icon="search" data-size="15"></span>
+              <input
+                type="text"
+                id="global-search-input"
+                placeholder="Search prompts, connectors, tags..."
+                autocomplete="off"
+                aria-label="Search prompts"
+              >
+              <button id="clear-search-btn" class="search-clear-btn" type="button" aria-label="Clear search" title="Clear search">
+                <span data-icon="x" data-size="12"></span>
               </button>
-              <button type="button" data-bot="my_agent" aria-pressed="false">
-                <span class="bot-dot bot-dot--agent"></span>
-                My Agent
-              </button>
-            </div>
+              <span class="search-kbd mono" aria-hidden="true">⌘K</span>
+            </label>
 
-            <div class="toolbar-right">
-              <label class="atlas-search">
-                <span data-icon="search" data-size="15"></span>
-                <input
-                  type="text"
-                  id="global-search-input"
-                  placeholder="Search prompts, connectors, tags..."
-                  autocomplete="off"
-                  aria-label="Search prompts"
-                >
-                <button id="clear-search-btn" class="search-clear-btn" type="button" aria-label="Clear search" title="Clear search">
-                  <span data-icon="x" data-size="12"></span>
-                </button>
-                <span class="search-kbd mono" aria-hidden="true">⌘K</span>
-              </label>
-
+            <div class="toolbar-actions">
               <div class="filters-anchor">
                 <button id="filters-popover-btn" class="btn btn-secondary" type="button" aria-expanded="false" aria-controls="filters-popover">
                   <span data-icon="filter" data-size="14"></span>
@@ -231,7 +219,6 @@
                   <tr>
                     <th>Prompt</th>
                     <th>Role</th>
-                    <th>Bot</th>
                     <th>Connectors</th>
                     <th style="text-align:right">Actions</th>
                   </tr>
@@ -250,8 +237,8 @@
     <header>
       <div style="min-width:0;">
         <div class="drawer-meta">
-          <span id="builder-bot-badge" class="bot-pill bot-pill--circuit">Circuit AI</span>
-          <span id="builder-bot-email" class="mono">enterprise-chat-ai@webex.bot</span>
+          <span id="builder-bot-badge" class="bot-pill bot-pill--agent"><span class="bot-dot bot-dot--agent"></span>MyAgent</span>
+          <span id="builder-bot-email" class="mono">circuitpulse@webex.bot</span>
         </div>
         <h2 id="builder-title">Customize Prompt</h2>
       </div>
@@ -336,7 +323,7 @@
             <div class="feedback-context-title" id="feedback-context-title"></div>
             <div style="font-size:12px;color:var(--theme-muted);" id="feedback-context-meta"></div>
           </div>
-          <span class="bot-pill bot-pill--circuit" id="feedback-context-bot">Circuit AI</span>
+          <span class="bot-pill bot-pill--agent"><span class="bot-dot bot-dot--agent"></span>MyAgent</span>
         </div>
 
         <!-- Per-Prompt Sentiment Picker (feedback mode) -->
@@ -365,27 +352,16 @@
             <input type="text" id="suggest-title" class="form-input" placeholder="e.g. Executive QBR Slide Outline">
           </div>
 
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label" for="suggest-role">Target Role</label>
-              <select id="suggest-role" class="form-select">
-                <option value="Account Executive Spotlight">Account Executive Spotlight</option>
-                <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
-                <option value="Sales & Renewals">Sales &amp; Renewals</option>
-                <option value="People Leaders & HR">People Leaders &amp; HR</option>
-                <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
-                <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="suggest-bot">Target Bot</label>
-              <select id="suggest-bot" class="form-select">
-                <option value="circuit">Circuit AI</option>
-                <option value="my_agent">My Agent</option>
-                <option value="both">Both Bots</option>
-              </select>
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="suggest-role">Target Role</label>
+            <select id="suggest-role" class="form-select">
+              <option value="Account Executive Spotlight">Account Executive Spotlight</option>
+              <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
+              <option value="Sales & Renewals">Sales &amp; Renewals</option>
+              <option value="People Leaders & HR">People Leaders &amp; HR</option>
+              <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
+              <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
+            </select>
           </div>
         </div>
 
@@ -453,20 +429,9 @@
           </div>
         </div>
 
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="edit-prompt-bot">Target Bot</label>
-            <select id="edit-prompt-bot" class="form-select">
-              <option value="circuit">Circuit AI (enterprise-chat-ai@webex.bot)</option>
-              <option value="my_agent">My Agent (circuitpulse@webex.bot)</option>
-              <option value="both">Both Bots</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="edit-prompt-connectors">Connectors (comma-separated)</label>
-            <input type="text" id="edit-prompt-connectors" class="form-input" placeholder="Outlook, Webex, Salesforce">
-          </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-prompt-connectors">Connectors (comma-separated)</label>
+          <input type="text" id="edit-prompt-connectors" class="form-input" placeholder="Outlook, Webex, Salesforce">
         </div>
 
         <div class="form-group">

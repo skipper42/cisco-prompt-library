@@ -4,7 +4,7 @@
 
 import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js';
 import { icon } from './icons.js';
-import { escapeHtml, getBotMeta, showToast } from './webex.js';
+import { escapeHtml, showToast } from './webex.js';
 
 class LibraryManager {
   constructor() {
@@ -69,7 +69,7 @@ class LibraryManager {
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align:center;padding:36px 16px;color:var(--theme-muted);">
+          <td colspan="4" style="text-align:center;padding:36px 16px;color:var(--theme-muted);">
             No prompts match "${escapeHtml(this.searchTerm)}".
           </td>
         </tr>
@@ -78,7 +78,6 @@ class LibraryManager {
     }
 
     tbody.innerHTML = filtered.map(p => {
-      const bot = getBotMeta(p.target_bot);
       const roleLabel = ROLE_SHORT_LABELS[p.role] || p.role || 'General';
       const customTag = p.is_custom ? '<span class="custom-tag">Custom</span>' : '';
       const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
@@ -92,12 +91,6 @@ class LibraryManager {
             <div class="table-sub">${escapeHtml(p.category || 'General')}</div>
           </td>
           <td style="color:var(--theme-muted);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
-          <td>
-            <span class="bot-pill ${bot.pillClass}">
-              <span class="bot-dot ${bot.dotClass}"></span>
-              ${escapeHtml(bot.name)}
-            </span>
-          </td>
           <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${connectors}</div></td>
           <td style="text-align:right;white-space:nowrap;">
             <div class="table-actions">
@@ -137,7 +130,6 @@ class LibraryManager {
     document.getElementById('edit-prompt-title').value = '';
     document.getElementById('edit-prompt-role').value = CANONICAL_ROLES[1];
     document.getElementById('edit-prompt-category').value = '';
-    document.getElementById('edit-prompt-bot').value = 'circuit';
     document.getElementById('edit-prompt-connectors').value = 'Webex';
     document.getElementById('edit-prompt-desc').value = '';
     document.getElementById('edit-prompt-template').value = '';
@@ -165,7 +157,6 @@ class LibraryManager {
     roleSelect.value = prompt.role || CANONICAL_ROLES[1];
 
     document.getElementById('edit-prompt-category').value = prompt.category || '';
-    document.getElementById('edit-prompt-bot').value = prompt.target_bot || 'circuit';
     document.getElementById('edit-prompt-connectors').value = Array.isArray(prompt.connectors) ? prompt.connectors.join(', ') : '';
     document.getElementById('edit-prompt-desc').value = prompt.description || '';
     document.getElementById('edit-prompt-template').value = prompt.template || '';
@@ -186,7 +177,6 @@ class LibraryManager {
     const title = document.getElementById('edit-prompt-title').value.trim();
     const role = document.getElementById('edit-prompt-role').value.trim();
     const category = document.getElementById('edit-prompt-category').value.trim() || 'General';
-    const target_bot = document.getElementById('edit-prompt-bot').value;
     const connectors = document.getElementById('edit-prompt-connectors').value
       .split(',')
       .map(s => s.trim())
@@ -204,20 +194,13 @@ class LibraryManager {
       return;
     }
 
-    const botLabel =
-      target_bot === 'my_agent'
-        ? 'My Agent (Skills & Tools)'
-        : target_bot === 'both'
-          ? 'Circuit AI & My Agent'
-          : 'Circuit AI Chat';
-
     store.savePrompt({
       id: this.editingPromptId || undefined,
       title,
       role,
       category,
-      target_bot,
-      bot_label: botLabel,
+      target_bot: 'my_agent',
+      bot_label: 'MyAgent',
       connectors: connectors.length > 0 ? connectors : ['Webex'],
       description,
       template,

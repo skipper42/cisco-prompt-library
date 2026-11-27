@@ -1,8 +1,6 @@
 # Cisco AI Prompt Navigator
 
-A zero-build, print-safe **Atlas Design System** web portal for Cisco internal AI workflows:
-- **Circuit AI Chat** (`enterprise-chat-ai@webex.bot`)
-- **My Agent** (`circuitpulse@webex.bot`)
+A zero-build, print-safe **Atlas Design System** web portal for Cisco **MyAgent** (`circuitpulse@webex.bot`) AI workflows.
 
 Live at **`https://nav.yappit.org/`** (`https://git2.yappit.org/` and `https://yappit.org/cisco-prompt-library/` 301-redirect here).
 
@@ -10,7 +8,7 @@ Live at **`https://nav.yappit.org/`** (`https://git2.yappit.org/` and `https://y
 
 1. **Atlas Design System (Light-First, Screen-Only Dark, Print-Safe):**
    - Zero runtime CSS/icon CDNs — pure `styles/atlas-theme.css` + `styles/app.css` + local 1.6px SVG icons (`js/icons.js`).
-   - Edge-to-edge horizontal Atlas topbar (`Spotlight` · `Catalog` · `Pinned` · `Library`), rounded workspace container, keyboard roving-`tabIndex` Role tabs, and clean `@media print` Light export.
+   - Edge-to-edge horizontal Atlas topbar (`AE Spotlight` · `Catalog` · `Pinned` · `Library`), rounded workspace container, keyboard roving-`tabIndex` Role tabs, and clean `@media print` Light export.
 
 2. **Native `<dialog>` Slide-Over Prompt Builder & Webex Handoff:**
    - Freeform parameter substitution with live amber/dashed syntax preview, `Esc`/backdrop dismissal, and focus restoration.

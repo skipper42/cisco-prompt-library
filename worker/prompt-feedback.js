@@ -85,18 +85,16 @@ export default {
     if (mode === 'suggestion') {
       const title = cleanText(data.title, 140);
       const role = cleanText(data.role, 100) || 'General';
-      const bot = cleanText(data.target_bot, 40) || 'circuit';
       const details = cleanText(data.comment, 1800);
 
       if (!title || !details) {
         return jsonResponse({ ok: false, error: 'Title and prompt idea are required.' }, 400, origin);
       }
 
-      const botName = bot === 'my_agent' ? 'My Agent' : bot === 'both' ? 'Circuit AI + My Agent' : 'Circuit AI';
       markdown = [
         `### New Prompt Suggestion`,
         `**Title:** ${escapeMd(title)}`,
-        `**Role:** ${escapeMd(role)} · **Bot:** ${escapeMd(botName)}`,
+        `**Role:** ${escapeMd(role)} · **Bot:** MyAgent (\`circuitpulse@webex.bot\`)`,
         `**From:** ${escapeMd(sender)}`,
         ``,
         `> ${details.split('\n').join('\n> ')}`,
@@ -107,7 +105,6 @@ export default {
       const promptId = cleanText(data.prompt_id, 100);
       const promptTitle = cleanText(data.prompt_title, 160);
       const role = cleanText(data.role, 100) || 'General';
-      const bot = cleanText(data.target_bot, 40) || 'Circuit AI';
       const sentimentKey = cleanText(data.sentiment, 30);
       const sentiment = SENTIMENT_LABELS[sentimentKey] || 'Feedback';
       const comment = cleanText(data.comment, 1500);
@@ -122,7 +119,7 @@ export default {
       const lines = [
         `### Prompt Feedback — ${sentiment}`,
         `**Prompt:** ${escapeMd(promptTitle)}${promptId ? ` (\`${escapeMd(promptId)}\`)` : ''}`,
-        `**Role:** ${escapeMd(role)} · **Bot:** ${escapeMd(bot)}`,
+        `**Role:** ${escapeMd(role)} · **Bot:** MyAgent`,
         `**From:** ${escapeMd(sender)}`
       ];
       if (comment) {

@@ -71,7 +71,7 @@ class PromptBuilder {
     this.fieldValues = {};
     this.triggerEl = triggerEl;
 
-    const bot = getBotMeta(prompt.target_bot);
+    const bot = getBotMeta();
     document.getElementById('builder-title').textContent = prompt.title;
 
     const descEl = document.getElementById('builder-desc');
@@ -204,8 +204,8 @@ class PromptBuilder {
   async handleCopyAndOpenWebex() {
     if (!this.currentPrompt) return;
     await copyToClipboard(this.getGeneratedPromptText(false));
-    const bot = getBotMeta(this.currentPrompt.target_bot);
-    openWebexBot(this.currentPrompt.target_bot);
+    const bot = getBotMeta();
+    openWebexBot();
     showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
   }
 

@@ -141,6 +141,19 @@
 /* ============================================================================
  * 3. Workspace Toolbar, Search & Frosted Filters Popover
  * ============================================================================ */
+.toolbar-search {
+  flex: 1 1 280px;
+  max-width: 440px;
+  width: auto;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .toolbar-right {
   display: flex;
   align-items: center;

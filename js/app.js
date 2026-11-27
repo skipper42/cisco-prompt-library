@@ -15,12 +15,12 @@ const VIEW_META = {
   spotlight: {
     eyebrow: 'Account Executive Focus',
     title: 'Account Executive Spotlight',
-    subtitle: 'High-leverage prompts for CCW deal justifications, MBR prep, Cisco Ready inventory, and daily inbox triage.'
+    subtitle: ''
   },
   catalog: {
     eyebrow: 'Cisco Internal AI Workflows',
     title: 'Full Prompt Catalog',
-    subtitle: 'Curated prompts across every Cisco role for Circuit AI Chat and My Agent.'
+    subtitle: 'Curated prompts across every Cisco role for MyAgent.'
   },
   pinned: {
     eyebrow: 'Saved Shortcuts',
@@ -38,7 +38,6 @@ class App {
   constructor() {
     this.activeView = 'spotlight'; // 'spotlight' | 'catalog' | 'pinned' | 'library'
     this.selectedRole = 'all';
-    this.selectedBot = 'all';
     this.selectedCategory = 'all';
     this.selectedConnectors = new Set();
     this.searchTerm = '';
@@ -162,17 +161,6 @@ class App {
       this.render();
     });
 
-    // Segmented Bot Switch
-    document.querySelectorAll('.atlas-segmented button[data-bot]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.selectedBot = btn.getAttribute('data-bot');
-        document.querySelectorAll('.atlas-segmented button[data-bot]').forEach(b => {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        this.render();
-      });
-    });
-
     // Filters Popover
     const popoverBtn = document.getElementById('filters-popover-btn');
     const popover = document.getElementById('filters-popover');
@@ -197,15 +185,11 @@ class App {
     });
 
     const resetAll = () => {
-      this.selectedBot = 'all';
       this.selectedCategory = 'all';
       this.selectedConnectors.clear();
       this.searchTerm = '';
       if (searchInput) searchInput.value = '';
       clearBtn?.classList.remove('visible');
-      document.querySelectorAll('.atlas-segmented button[data-bot]').forEach(b => {
-        b.setAttribute('aria-pressed', String(b.getAttribute('data-bot') === 'all'));
-      });
       this.closeFiltersPopover();
       this.render();
     };
@@ -302,10 +286,12 @@ class App {
       eyebrow.textContent = 'Role Catalog';
       title.textContent = ROLE_SHORT_LABELS[this.selectedRole] || this.selectedRole;
       subtitle.textContent = `Curated prompts tailored for ${this.selectedRole}.`;
+      subtitle.hidden = false;
     } else {
       eyebrow.textContent = meta.eyebrow;
       title.textContent = meta.title;
-      subtitle.textContent = meta.subtitle;
+      subtitle.textContent = meta.subtitle || '';
+      subtitle.hidden = !meta.subtitle;
     }
   }
 
@@ -396,9 +382,6 @@ class App {
 
   applyActiveFilters(prompts) {
     return prompts.filter(p => {
-      if (this.selectedBot !== 'all' && p.target_bot !== this.selectedBot && p.target_bot !== 'both') {
-        return false;
-      }
       if (this.selectedCategory !== 'all' && p.category !== this.selectedCategory) {
         return false;
       }
@@ -468,7 +451,7 @@ class App {
     const badge = document.getElementById('filters-active-badge');
     if (badge) badge.textContent = popoverCount > 0 ? String(popoverCount) : '';
 
-    const hasAny = popoverCount > 0 || this.selectedBot !== 'all' || Boolean(this.searchTerm);
+    const hasAny = popoverCount > 0 || Boolean(this.searchTerm);
     const resetBtn = document.getElementById('toolbar-reset-btn');
     if (resetBtn) resetBtn.hidden = !hasAny;
   }
@@ -519,7 +502,7 @@ class App {
     if (!grid) return;
 
     if (prompts.length === 0) {
-      const isPinnedEmpty = this.activeView === 'pinned' && !this.searchTerm && this.selectedBot === 'all' && this.selectedCategory === 'all' && this.selectedConnectors.size === 0;
+      const isPinnedEmpty = this.activeView === 'pinned' && !this.searchTerm && this.selectedCategory === 'all' && this.selectedConnectors.size === 0;
       grid.innerHTML = `
         <div class="empty-state">
           <div class="empty-icon">${icon(isPinnedEmpty ? 'star' : 'searchX', 20)}</div>
@@ -568,8 +551,8 @@ class App {
       card.querySelector('.quick-webex-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         await copyToClipboard(prompt.template);
-        openWebexBot(prompt.target_bot);
-        const bot = getBotMeta(prompt.target_bot);
+        openWebexBot();
+        const bot = getBotMeta();
         showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
       });
 
@@ -581,7 +564,7 @@ class App {
   }
 
   renderPromptCard(p) {
-    const bot = getBotMeta(p.target_bot);
+    const bot = getBotMeta();
     const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
       ? `<div class="card-connectors">${p.connectors.map(c => `<span class="connector-tag mono">${escapeHtml(c)}</span>`).join('')}</div>`
       : '';
@@ -591,10 +574,6 @@ class App {
         <div>
           <div class="card-head">
             <div class="card-pills">
-              <span class="bot-pill ${bot.pillClass}">
-                <span class="bot-dot ${bot.dotClass}"></span>
-                ${escapeHtml(bot.name)}
-              </span>
               <span class="cat-pill" title="${escapeHtml(p.category || 'General')}">${escapeHtml(p.category || 'General')}</span>
             </div>
             <button class="pin-btn ${p.is_pinned ? 'pinned' : ''}" type="button" title="${p.is_pinned ? 'Unpin prompt' : 'Pin prompt'}" aria-label="${p.is_pinned ? 'Unpin prompt' : 'Pin prompt'}">

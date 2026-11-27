@@ -1,32 +1,18 @@
 /**
- * Cisco AI Prompt Navigator — Webex Protocol, Clipboard, HTML Escape & Toasts
+ * Cisco AI Prompt Navigator — Webex Protocol (MyAgent), Clipboard, HTML Escape & Toasts
  */
 
 import { icon } from './icons.js';
 
-export const WEBEX_BOTS = {
-  circuit: {
-    name: 'Circuit AI',
-    email: 'enterprise-chat-ai@webex.bot',
-    pillClass: 'bot-pill--circuit',
-    dotClass: 'bot-dot--circuit'
-  },
-  my_agent: {
-    name: 'My Agent',
-    email: 'circuitpulse@webex.bot',
-    pillClass: 'bot-pill--agent',
-    dotClass: 'bot-dot--agent'
-  },
-  both: {
-    name: 'Circuit + My Agent',
-    email: 'enterprise-chat-ai@webex.bot',
-    pillClass: 'bot-pill--both',
-    dotClass: 'bot-dot--both'
-  }
+export const MY_AGENT_BOT = {
+  name: 'MyAgent',
+  email: 'circuitpulse@webex.bot',
+  pillClass: 'bot-pill--agent',
+  dotClass: 'bot-dot--agent'
 };
 
-export function getBotMeta(botKey) {
-  return WEBEX_BOTS[botKey] || WEBEX_BOTS.circuit;
+export function getBotMeta() {
+  return MY_AGENT_BOT;
 }
 
 export function escapeHtml(str) {
@@ -62,9 +48,8 @@ export async function copyToClipboard(text) {
   }
 }
 
-export function openWebexBot(botKey) {
-  const bot = getBotMeta(botKey);
-  window.location.href = `webexteams://im?email=${encodeURIComponent(bot.email)}`;
+export function openWebexBot() {
+  window.location.href = `webexteams://im?email=${encodeURIComponent(MY_AGENT_BOT.email)}`;
 }
 
 export function showToast(message, type = 'info', duration = 3000) {

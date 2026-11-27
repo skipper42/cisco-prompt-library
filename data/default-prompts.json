@@ -6,7 +6,7 @@
     "category": "Inbox & Message Triage",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Webex"
@@ -38,7 +38,7 @@
     "category": "Inbox & Message Triage",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "My Workday",
       "Outlook",
@@ -71,7 +71,7 @@
     "category": "HR & Employee Check-in",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "My Workday",
       "Outlook Calendar",
@@ -110,7 +110,7 @@
     "category": "Management & Governance",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Concur",
       "My Workday",
@@ -143,8 +143,8 @@
     "role": "Account Executive Spotlight",
     "category": "Deals & Commercials",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "CCW",
       "My Business Reports (MBR)",
@@ -207,7 +207,7 @@
     "category": "Account Intelligence & Refresh",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Cisco Ready",
       "Installed Base API",
@@ -252,7 +252,7 @@
     "category": "Renewals & Subscriptions",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "CCW-R",
       "Cisco Ready",
@@ -292,8 +292,8 @@
     "role": "Account Executive Spotlight",
     "category": "Account Planning",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Cisco Ready",
       "My Business Reports (MBR)",
@@ -340,7 +340,7 @@
     "category": "Account Planning",
     "is_ae_top10": true,
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "My Business Reports (MBR)",
       "Salesforce"
@@ -376,8 +376,8 @@
     "role": "Account Executive Spotlight",
     "category": "Customer Communication",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Meetings",
       "Outlook",
@@ -420,8 +420,8 @@
     "role": "Account Executive Spotlight",
     "category": "Competitive Positioning",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Knowledge Base",
       "Internet Research"
@@ -462,8 +462,8 @@
     "role": "Account Executive Spotlight",
     "category": "RFP & Technical Bids",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Trust Portal",
       "Compliance Specs",
@@ -500,8 +500,8 @@
     "role": "Account Executive Spotlight",
     "category": "Executive Presentations",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "My Business Reports (MBR)",
       "Cisco Ready",
@@ -545,8 +545,8 @@
     "role": "Account Executive Spotlight",
     "category": "Outreach & Prospecting",
     "is_ae_top10": true,
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Internet Research",
@@ -607,7 +607,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Inbox & Message Triage",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Webex"
@@ -635,8 +635,8 @@
     "title": "Meeting Notes & Action Items from Transcript",
     "role": "Workplace Productivity (Everyone)",
     "category": "Meetings & Collaboration",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Meetings",
       "Outlook"
@@ -677,7 +677,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Travel & Expenses",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Concur",
       "Outlook"
@@ -718,7 +718,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Time Management",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook Calendar",
       "Webex"
@@ -746,7 +746,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Inbox & Message Triage",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Webex"
@@ -774,8 +774,8 @@
     "title": "Executive Ghostwriter & Smart Brevity Polisher",
     "role": "Workplace Productivity (Everyone)",
     "category": "Writing & Communication",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Word"
@@ -809,8 +809,8 @@
     "title": "Cisco Acronym & Org Navigator",
     "role": "Workplace Productivity (Everyone)",
     "category": "Company Knowledge",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday Directory"
     ],
@@ -838,7 +838,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Meetings & Collaboration",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook Calendar",
       "Webex"
@@ -878,8 +878,8 @@
     "title": "All-Hands / Town Hall Question Drafter",
     "role": "Workplace Productivity (Everyone)",
     "category": "Company Knowledge",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Slido"
     ],
@@ -913,7 +913,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Time Management",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook Calendar",
       "Webex"
@@ -941,8 +941,8 @@
     "title": "Partner Joint Opportunity Alignment Plan",
     "role": "Sales & Renewals",
     "category": "Channel & Partners",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Salesforce",
       "CCW"
@@ -983,8 +983,8 @@
     "title": "Enterprise Agreement (EA 3.0) Expansion Value Pitch",
     "role": "Sales & Renewals",
     "category": "Commercials & Contracts",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "CCW-R",
       "Installed Base API"
@@ -1012,8 +1012,8 @@
     "title": "Cisco Capital Financing & 0% Payment Plan",
     "role": "Sales & Renewals",
     "category": "Commercials & Contracts",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "CCW",
       "Cisco Capital"
@@ -1047,8 +1047,8 @@
     "title": "Deal Win-Wire Announcement for Sales Leadership",
     "role": "Sales & Renewals",
     "category": "Deal Management",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Spaces",
       "Salesforce"
@@ -1099,8 +1099,8 @@
     "title": "Customer Re-Engagement Pitch for Stalled Deals",
     "role": "Sales & Renewals",
     "category": "Customer Communication",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Salesforce"
@@ -1147,7 +1147,7 @@
     "role": "People Leaders & HR",
     "category": "Performance & Development",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday",
       "Outlook Calendar",
@@ -1176,8 +1176,8 @@
     "title": "Difficult Workplace Conversation & Feedback Coach",
     "role": "People Leaders & HR",
     "category": "Leadership Coaching",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Coaching Persona"
     ],
@@ -1210,8 +1210,8 @@
     "title": "Cisco Competency Behavioral Interview Builder",
     "role": "People Leaders & HR",
     "category": "Hiring & Talent",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday Recruiting"
     ],
@@ -1239,7 +1239,7 @@
     "role": "People Leaders & HR",
     "category": "Recognition & Culture",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday Rewards"
     ],
@@ -1278,8 +1278,8 @@
     "title": "Quarterly Promotion & Merit Business Case",
     "role": "People Leaders & HR",
     "category": "Performance & Development",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday"
     ],
@@ -1319,7 +1319,7 @@
     "role": "Finance, Procurement & Operations",
     "category": "Approvals & Governance",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Concur",
       "Workday",
@@ -1348,8 +1348,8 @@
     "title": "Concur Expense Policy & Per Diem Compliance Check",
     "role": "Finance, Procurement & Operations",
     "category": "Travel & Expenses",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Concur Policy Specs"
     ],
@@ -1382,8 +1382,8 @@
     "title": "Revenue & Expense Variance Analysis Summary",
     "role": "Finance, Procurement & Operations",
     "category": "Financial Reporting",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Excel",
       "Finance Portal"
@@ -1423,8 +1423,8 @@
     "title": "Vendor Contract SLA & Terms Comparison",
     "role": "Finance, Procurement & Operations",
     "category": "Procurement & Contracts",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Procurement Portal"
     ],
@@ -1451,8 +1451,8 @@
     "title": "Thought Leadership Post for LinkedIn (\"Cisco on Cisco\")",
     "role": "Communications, Marketing & UX Design",
     "category": "Social & Branding",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "LinkedIn Persona"
     ],
@@ -1479,8 +1479,8 @@
     "title": "Customer Success Story & Case Study Drafter",
     "role": "Communications, Marketing & UX Design",
     "category": "Content & Storytelling",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Marketing Portal"
     ],
@@ -1525,8 +1525,8 @@
     "title": "All-Hands Keynote Narrative & Speaker Notes",
     "role": "Communications, Marketing & UX Design",
     "category": "Internal Communications",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "PowerPoint"
     ],
@@ -1559,8 +1559,8 @@
     "title": "Webinar Abstract & Speaker Bio Builder",
     "role": "Communications, Marketing & UX Design",
     "category": "Events & Campaigns",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Events"
     ],
@@ -1606,7 +1606,7 @@
     "role": "Workplace Productivity (Everyone)",
     "category": "Time Management",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday",
       "Outlook"
@@ -1646,8 +1646,8 @@
     "title": "Cross-Functional Blocker Escalation Note",
     "role": "Workplace Productivity (Everyone)",
     "category": "Writing & Communication",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Outlook",
       "Webex Spaces"
@@ -1687,8 +1687,8 @@
     "title": "Discovery Call High-Yield Question Generator",
     "role": "Sales & Renewals",
     "category": "Discovery & Outreach",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Salesforce"
     ],
@@ -1727,8 +1727,8 @@
     "title": "Proof of Value (PoV) Success Criteria Agreement",
     "role": "Sales & Renewals",
     "category": "Deals & Commercials",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Spaces",
       "Salesforce"
@@ -1780,8 +1780,8 @@
     "title": "Sales Call Objection Matrix & Landmines",
     "role": "Sales & Renewals",
     "category": "Competitive Positioning",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Knowledge Base"
     ],
@@ -1809,7 +1809,7 @@
     "role": "People Leaders & HR",
     "category": "Hiring & Talent",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday",
       "Outlook"
@@ -1843,8 +1843,8 @@
     "title": "Employee Retention & Stay Interview Guide",
     "role": "People Leaders & HR",
     "category": "Leadership Coaching",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday"
     ],
@@ -1871,8 +1871,8 @@
     "title": "CapEx vs OpEx Financial Modeling Justification",
     "role": "Finance, Procurement & Operations",
     "category": "Financial Reporting",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Finance Portal",
       "CCW"
@@ -1913,7 +1913,7 @@
     "role": "Finance, Procurement & Operations",
     "category": "Approvals & Governance",
     "target_bot": "my_agent",
-    "bot_label": "My Agent (Skills & Tools)",
+    "bot_label": "MyAgent",
     "connectors": [
       "Workday",
       "IT Asset Database"
@@ -1947,8 +1947,8 @@
     "title": "Product Launch Internal & Partner Announcement",
     "role": "Communications, Marketing & UX Design",
     "category": "Internal Communications",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Marketing Portal",
       "Outlook"
@@ -1988,8 +1988,8 @@
     "title": "Event Panel Discussion Facilitator Guide",
     "role": "Communications, Marketing & UX Design",
     "category": "Events & Campaigns",
-    "target_bot": "circuit",
-    "bot_label": "Circuit AI Chat",
+    "target_bot": "my_agent",
+    "bot_label": "MyAgent",
     "connectors": [
       "Webex Events"
     ],
