@@ -3,10 +3,10 @@
  * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
-import { store } from './prompts-store.js?v=20261127c';
-import { feedbackDialog } from './feedback.js?v=20261127c';
-import { icon } from './icons.js?v=20261127c';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127c';
+import { store } from './prompts-store.js?v=20261127d';
+import { feedbackDialog } from './feedback.js?v=20261127d';
+import { icon } from './icons.js?v=20261127d';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127d';
 
 class PromptBuilder {
   constructor() {

@@ -29,42 +29,44 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- Atlas Design System Foundation & App Styles -->
-  <link rel="stylesheet" href="styles/atlas-theme.css?v=20261127c">
-  <link rel="stylesheet" href="styles/app.css?v=20261127c">
+  <link rel="stylesheet" href="styles/atlas-theme.css?v=20261127d">
+  <link rel="stylesheet" href="styles/app.css?v=20261127d">
 
-  <!-- Custom Domain SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <!-- Custom Curly Brackets SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261127d">
 </head>
 <body>
   <div class="atlas-shell">
     <!-- 1. Edge-to-Edge Horizontal Atlas Topbar -->
-    <header class="atlas-topbar">
+    <header class="atlas-topbar" id="atlas-topbar">
       <nav class="atlas-nav" aria-label="Primary navigation">
         <a href="#spotlight" class="atlas-wordmark" id="brand-home-link" data-view="spotlight" aria-label="Cisco Prompt Navigator">
           <img src="assets/cisco-logo.svg" alt="Cisco" class="wordmark-logo" width="24" height="13" onerror="this.src='assets/cisco-logo.png'">
           <em class="wordmark-name">PROMPT NAVIGATOR</em><span>/</span>
         </a>
 
-        <a href="#spotlight" data-view="spotlight" id="nav-spotlight" aria-current="page">
-          <span data-icon="briefcase" data-size="15"></span>
-          <span>AE Spotlight</span>
-        </a>
+        <div class="atlas-nav-links">
+          <a href="#spotlight" data-view="spotlight" id="nav-spotlight" aria-current="page">
+            <span data-icon="briefcase" data-size="15"></span>
+            <span>AE Spotlight</span>
+          </a>
 
-        <a href="#catalog" data-view="catalog" id="nav-catalog">
-          <span data-icon="layers" data-size="15"></span>
-          <span>Catalog</span>
-        </a>
+          <a href="#catalog" data-view="catalog" id="nav-catalog">
+            <span data-icon="layers" data-size="15"></span>
+            <span>Catalog</span>
+          </a>
 
-        <a href="#pinned" data-view="pinned" id="nav-pinned">
-          <span data-icon="star" data-size="15"></span>
-          <span>Pinned</span>
-          <span class="nav-badge" id="nav-pinned-count" hidden>0</span>
-        </a>
+          <a href="#pinned" data-view="pinned" id="nav-pinned">
+            <span data-icon="star" data-size="15"></span>
+            <span>Pinned</span>
+            <span class="nav-badge" id="nav-pinned-count" hidden>0</span>
+          </a>
 
-        <a href="#library" data-view="library" id="nav-library">
-          <span data-icon="database" data-size="15"></span>
-          <span>Library</span>
-        </a>
+          <a href="#library" data-view="library" id="nav-library">
+            <span data-icon="database" data-size="15"></span>
+            <span>Library</span>
+          </a>
+        </div>
       </nav>
 
       <div class="topbar-utilities">
@@ -76,8 +78,56 @@
         <button id="theme-toggle-btn" class="atlas-theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle Light / Dark mode">
           <span id="theme-icon" data-icon="moon" data-size="17"></span>
         </button>
+
+        <button id="mobile-menu-btn" class="btn btn-subtle mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav-panel" aria-label="Open navigation menu">
+          <span id="mobile-menu-icon" data-icon="menu" data-size="17"></span>
+          <span id="mobile-menu-label">Menu</span>
+        </button>
       </div>
     </header>
+
+    <!-- Collapsible Mobile Navigation Panel (visible on <= 760px) -->
+    <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" hidden></div>
+    <nav id="mobile-nav-panel" class="mobile-nav-panel" aria-label="Mobile navigation" hidden>
+      <a href="#spotlight" class="mobile-nav-item" data-view="spotlight" aria-current="page">
+        <span class="mobile-nav-item-left">
+          <span data-icon="briefcase" data-size="16"></span>
+          <span>AE Spotlight</span>
+        </span>
+      </a>
+
+      <a href="#catalog" class="mobile-nav-item" data-view="catalog">
+        <span class="mobile-nav-item-left">
+          <span data-icon="layers" data-size="16"></span>
+          <span>Catalog</span>
+        </span>
+      </a>
+
+      <a href="#pinned" class="mobile-nav-item" data-view="pinned">
+        <span class="mobile-nav-item-left">
+          <span data-icon="star" data-size="16"></span>
+          <span>Pinned</span>
+        </span>
+        <span class="nav-badge" id="mobile-pinned-count" hidden>0</span>
+      </a>
+
+      <a href="#library" class="mobile-nav-item" data-view="library">
+        <span class="mobile-nav-item-left">
+          <span data-icon="database" data-size="16"></span>
+          <span>Library</span>
+        </span>
+      </a>
+
+      <div class="mobile-nav-divider" role="separator"></div>
+
+      <button id="mobile-suggest-btn" class="mobile-nav-item mobile-nav-action" type="button">
+        <span class="mobile-nav-item-left">
+          <span data-icon="lightbulb" data-size="16"></span>
+          <span>Suggest a New Prompt</span>
+        </span>
+        <span data-icon="arrowUpRight" data-size="15"></span>
+      </button>
+    </nav>
 
     <!-- 2. Atlas Page Header & Compact KPI Strip -->
     <main>
@@ -476,6 +526,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- 8. Application Module -->
-  <script type="module" src="js/app.js?v=20261127c"></script>
+  <script type="module" src="js/app.js?v=20261127d"></script>
 </body>
 </html>

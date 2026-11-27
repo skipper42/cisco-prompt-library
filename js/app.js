@@ -4,12 +4,12 @@
  * Filters popover, native <dialog> Builder drawer & Webex Feedback pipeline.
  */
 
-import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261127c';
-import { promptBuilder } from './prompt-builder.js?v=20261127c';
-import { feedbackDialog } from './feedback.js?v=20261127c';
-import { libraryManager } from './editor.js?v=20261127c';
-import { hydrateIcons, icon } from './icons.js?v=20261127c';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127c';
+import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261127d';
+import { promptBuilder } from './prompt-builder.js?v=20261127d';
+import { feedbackDialog } from './feedback.js?v=20261127d';
+import { libraryManager } from './editor.js?v=20261127d';
+import { hydrateIcons, icon } from './icons.js?v=20261127d';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127d';
 
 const VIEW_META = {
   spotlight: {
@@ -105,10 +105,11 @@ class App {
      Edge-to-Edge Horizontal Atlas Topbar Navigation
      ======================================================================== */
   setupTopbarNav() {
-    document.querySelectorAll('.atlas-nav a[data-view]').forEach(link => {
+    document.querySelectorAll('a[data-view]').forEach(link => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
         const view = link.getAttribute('data-view');
+        this.setMobileMenuOpen(false);
         this.navigateTo(view);
       });
     });
@@ -116,6 +117,36 @@ class App {
     document.getElementById('suggest-prompt-btn')?.addEventListener('click', (e) => {
       feedbackDialog.openSuggestion(e.currentTarget);
     });
+
+    document.getElementById('mobile-suggest-btn')?.addEventListener('click', (e) => {
+      this.setMobileMenuOpen(false);
+      feedbackDialog.openSuggestion(document.getElementById('mobile-menu-btn') || e.currentTarget);
+    });
+
+    document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+      const panel = document.getElementById('mobile-nav-panel');
+      this.setMobileMenuOpen(Boolean(panel?.hidden));
+    });
+
+    document.getElementById('mobile-nav-backdrop')?.addEventListener('click', () => {
+      this.setMobileMenuOpen(false);
+    });
+  }
+
+  setMobileMenuOpen(open) {
+    const panel = document.getElementById('mobile-nav-panel');
+    const backdrop = document.getElementById('mobile-nav-backdrop');
+    const btn = document.getElementById('mobile-menu-btn');
+    const iconEl = document.getElementById('mobile-menu-icon');
+    const labelEl = document.getElementById('mobile-menu-label');
+    if (!panel || !btn) return;
+
+    panel.hidden = !open;
+    if (backdrop) backdrop.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    if (iconEl) iconEl.innerHTML = icon(open ? 'x' : 'menu', 17);
+    if (labelEl) labelEl.textContent = open ? 'Close' : 'Menu';
   }
 
   syncViewFromHash(shouldRender) {
@@ -219,8 +250,13 @@ class App {
         return;
       }
 
-      if (e.key === 'Escape' && document.getElementById('filters-popover')?.classList.contains('open')) {
-        this.closeFiltersPopover();
+      if (e.key === 'Escape') {
+        if (!document.getElementById('mobile-nav-panel')?.hidden) {
+          this.setMobileMenuOpen(false);
+        }
+        if (document.getElementById('filters-popover')?.classList.contains('open')) {
+          this.closeFiltersPopover();
+        }
       }
     });
   }
@@ -232,8 +268,8 @@ class App {
     const allPrompts = store.getAllPrompts();
     const pinnedCount = store.getPinnedCount();
 
-    // Sync topbar nav active state & pinned badge
-    document.querySelectorAll('.atlas-nav a[data-view]:not(.atlas-wordmark)').forEach(a => {
+    // Sync desktop & mobile nav active state + pinned badges
+    document.querySelectorAll('a[data-view]:not(.atlas-wordmark)').forEach(a => {
       if (a.getAttribute('data-view') === this.activeView) {
         a.setAttribute('aria-current', 'page');
       } else {
@@ -241,11 +277,13 @@ class App {
       }
     });
 
-    const navPinnedBadge = document.getElementById('nav-pinned-count');
-    if (navPinnedBadge) {
-      navPinnedBadge.textContent = String(pinnedCount);
-      navPinnedBadge.hidden = pinnedCount === 0;
-    }
+    ['nav-pinned-count', 'mobile-pinned-count'].forEach(id => {
+      const badge = document.getElementById(id);
+      if (badge) {
+        badge.textContent = String(pinnedCount);
+        badge.hidden = pinnedCount === 0;
+      }
+    });
 
     document.getElementById('kpi-total').textContent = String(allPrompts.length);
     document.getElementById('kpi-pinned').textContent = String(pinnedCount);

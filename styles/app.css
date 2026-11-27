@@ -38,6 +38,18 @@
   flex-shrink: 0;
 }
 
+.atlas-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-menu-toggle,
+.mobile-nav-panel,
+.mobile-nav-backdrop {
+  display: none;
+}
+
 .nav-badge {
   display: inline-flex;
   align-items: center;
@@ -1090,15 +1102,109 @@
   }
 }
 
-@media (max-width: 700px) {
-  .suggest-label {
+@media (max-width: 760px) {
+  .atlas-topbar {
+    position: relative;
+    z-index: 46;
+  }
+
+  .atlas-nav {
+    overflow-x: visible;
+  }
+
+  .atlas-nav-links,
+  .suggest-topbar-btn {
     display: none;
   }
 
-  .suggest-topbar-btn {
-    width: 34px;
-    min-height: 34px;
-    padding: 0;
+  .atlas-wordmark {
+    margin-right: 0;
+    font-size: 11px;
+    letter-spacing: 1.4px;
+  }
+
+  .atlas-wordmark span {
+    display: none;
+  }
+
+  .mobile-menu-toggle {
+    display: inline-flex;
+    min-height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .mobile-menu-toggle[aria-expanded='true'] {
+    background: var(--theme-blue-surface);
+    color: var(--theme-blue);
+  }
+
+  .mobile-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: #071b3640;
+    backdrop-filter: blur(2px);
+  }
+
+  .mobile-nav-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+    z-index: 45;
+    width: calc(100% + 2 * var(--portal-inset));
+    margin: 0 calc(-1 * var(--portal-inset));
+    padding: 12px var(--portal-inset) 16px;
+    background: var(--theme-surface);
+    border-bottom: 1px solid var(--theme-line);
+    box-shadow: 0 18px 48px #071b361f;
+  }
+
+  .mobile-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--theme-ink);
+    text-align: left;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .mobile-nav-item:hover {
+    background: var(--theme-hover);
+  }
+
+  .mobile-nav-item[aria-current='page'] {
+    background: var(--theme-blue-surface);
+    color: var(--theme-blue);
+  }
+
+  .mobile-nav-item-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mobile-nav-divider {
+    height: 1px;
+    background: var(--theme-line);
+    margin: 6px 4px;
+  }
+
+  .mobile-nav-action {
+    color: var(--theme-cyan);
+    background: var(--theme-cyan-surface);
   }
 
   .prompt-grid {
@@ -1107,17 +1213,6 @@
 
   .atlas-kpi-strip {
     gap: 18px;
-  }
-
-  .atlas-segmented {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .atlas-segmented button {
-    flex: 1;
-    justify-content: center;
-    padding: 9px 10px;
   }
 
   .search-kbd {
@@ -1149,11 +1244,11 @@
   }
 
   .wordmark-logo {
-    width: 20px;
+    width: 22px;
   }
 
   .wordmark-name {
-    display: none;
+    display: inline;
   }
 
   #builder-footer-feedback-btn {
