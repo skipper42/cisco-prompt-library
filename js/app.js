@@ -4,12 +4,12 @@
  * Filters popover, native <dialog> Builder drawer & Webex Feedback pipeline.
  */
 
-import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js';
-import { promptBuilder } from './prompt-builder.js';
-import { feedbackDialog } from './feedback.js';
-import { libraryManager } from './editor.js';
-import { hydrateIcons, icon } from './icons.js';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js';
+import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261127c';
+import { promptBuilder } from './prompt-builder.js?v=20261127c';
+import { feedbackDialog } from './feedback.js?v=20261127c';
+import { libraryManager } from './editor.js?v=20261127c';
+import { hydrateIcons, icon } from './icons.js?v=20261127c';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127c';
 
 const VIEW_META = {
   spotlight: {

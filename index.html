@@ -29,8 +29,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- Atlas Design System Foundation & App Styles -->
-  <link rel="stylesheet" href="styles/atlas-theme.css">
-  <link rel="stylesheet" href="styles/app.css">
+  <link rel="stylesheet" href="styles/atlas-theme.css?v=20261127c">
+  <link rel="stylesheet" href="styles/app.css?v=20261127c">
 
   <!-- Custom Domain SVG Favicon -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -323,7 +323,7 @@
             <div class="feedback-context-title" id="feedback-context-title"></div>
             <div style="font-size:12px;color:var(--theme-muted);" id="feedback-context-meta"></div>
           </div>
-          <span class="bot-pill bot-pill--agent"><span class="bot-dot bot-dot--agent"></span>MyAgent</span>
+          <span id="feedback-context-bot" class="bot-pill bot-pill--agent"><span class="bot-dot bot-dot--agent"></span>MyAgent</span>
         </div>
 
         <!-- Per-Prompt Sentiment Picker (feedback mode) -->
@@ -476,6 +476,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- 8. Application Module -->
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=20261127c"></script>
 </body>
 </html>

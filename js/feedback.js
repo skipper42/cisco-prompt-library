@@ -3,8 +3,8 @@
  * Posts JSON to the same-origin Cloudflare Worker (/api/feedback -> Webex Space).
  */
 
-import { store } from './prompts-store.js';
-import { getBotMeta, showToast } from './webex.js';
+import { store } from './prompts-store.js?v=20261127c';
+import { getBotMeta, showToast } from './webex.js?v=20261127c';
 
 const FEEDBACK_ENDPOINT =
   window.location.hostname === 'nav.yappit.org'
@@ -58,30 +58,38 @@ class FeedbackDialog {
     this.sentiment = 'needs_tweak';
     this.triggerEl = triggerEl;
 
-    document.getElementById('feedback-eyebrow').textContent = 'Webex Prompt Feedback';
-    document.getElementById('feedback-modal-title').textContent = 'Share Feedback on Prompt';
-    document.getElementById('feedback-prompt-context').hidden = false;
-    document.getElementById('feedback-sentiment-wrap').hidden = false;
-    document.getElementById('suggestion-fields-wrap').hidden = true;
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    const setHidden = (id, hidden) => { const el = document.getElementById(id); if (el) el.hidden = hidden; };
 
-    document.getElementById('feedback-context-title').textContent = prompt.title;
-    document.getElementById('feedback-context-meta').textContent = `${prompt.role || 'General'} · ${prompt.category || 'General'}`;
+    setText('feedback-eyebrow', 'Webex Prompt Feedback');
+    setText('feedback-modal-title', 'Share Feedback on Prompt');
+    setHidden('feedback-prompt-context', false);
+    setHidden('feedback-sentiment-wrap', false);
+    setHidden('suggestion-fields-wrap', true);
 
-    document.getElementById('feedback-comment-label').textContent = 'Comments or Suggested Refinement';
+    setText('feedback-context-title', prompt.title);
+    setText('feedback-context-meta', `${prompt.role || 'General'} · ${prompt.category || 'General'}`);
+
+    setText('feedback-comment-label', 'Comments or Suggested Refinement');
     const commentEl = document.getElementById('feedback-comment');
-    commentEl.placeholder = 'What worked well, what was missing, or how should we improve this prompt?';
-    commentEl.required = false;
-    commentEl.value = '';
+    if (commentEl) {
+      commentEl.placeholder = 'What worked well, what was missing, or how should we improve this prompt?';
+      commentEl.required = false;
+      commentEl.value = '';
+    }
 
-    document.getElementById('suggest-title').required = false;
-    document.getElementById('feedback-sender').value = store.getSavedSender();
-    document.getElementById('feedback-honeypot').value = '';
-    document.getElementById('submit-feedback-label').textContent = 'Send to Webex';
+    const suggestTitleEl = document.getElementById('suggest-title');
+    if (suggestTitleEl) suggestTitleEl.required = false;
+    const senderEl = document.getElementById('feedback-sender');
+    if (senderEl) senderEl.value = store.getSavedSender();
+    const honeypotEl = document.getElementById('feedback-honeypot');
+    if (honeypotEl) honeypotEl.value = '';
+    setText('submit-feedback-label', 'Send to Webex');
     this._clearStatus();
     this._syncSentimentButtons();
 
     this.dialogEl.showModal();
-    requestAnimationFrame(() => commentEl.focus());
+    if (commentEl) requestAnimationFrame(() => commentEl.focus());
   }
 
   openSuggestion(triggerEl = null) {
