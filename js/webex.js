@@ -2,7 +2,7 @@
  * Cisco AI Prompt Navigator — Webex Protocol (MyAgent), Clipboard, HTML Escape & Toasts
  */
 
-import { icon } from './icons.js?v=20261128b';
+import { icon } from './icons.js?v=20261128c';
 
 export const MY_AGENT_BOT = {
   name: 'MyAgent',

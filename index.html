@@ -6,187 +6,205 @@
   <title>Cisco AI Prompt Navigator</title>
   <meta name="description" content="Curated prompt library for Cisco MyAgent (circuitpulse@webex.bot).">
 
-  <!-- Synchronous Atlas anti-FOUC dual-theme bootstrapper -->
+  <!-- Synchronous anti-FOUC dual-theme bootstrapper (OneCD Dark default, remembers choice) -->
   <script>
     try {
-      var k = 'atlas-prompt-nav-theme';
-      var t = localStorage.getItem(k) || localStorage.getItem('cisco_prompts_theme_v1');
-      if (t !== 'light' && t !== 'dark') {
-        t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      document.documentElement.dataset.theme = t;
+      var k = 'magnetic-prompt-nav-theme';
+      var t = localStorage.getItem(k);
+      if (t !== 'light' && t !== 'dark') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark', t === 'dark');
+      document.documentElement.classList.toggle('light', t === 'light');
       document.documentElement.style.colorScheme = t;
     } catch (e) {
-      var d = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = d;
-      document.documentElement.style.colorScheme = d;
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
   </script>
 
-  <!-- Progressive Inter & Roboto Mono typography -->
+  <!-- Progressive Inter, Plus Jakarta Sans & Roboto Mono typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Atlas Design System Foundation & App Styles -->
-  <link rel="stylesheet" href="styles/atlas-theme.css?v=20261128b">
-  <link rel="stylesheet" href="styles/app.css?v=20261128b">
+  <!-- Cisco Magnetic / OneCD Dual-Theme Foundation & App Styles -->
+  <link rel="stylesheet" href="styles/magnetic-onecd-theme.css?v=20261128c">
+  <link rel="stylesheet" href="styles/app.css?v=20261128c">
 
   <!-- Custom Curly Brackets SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261128b">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261128c">
 </head>
-<body>
-  <div class="atlas-shell">
-    <!-- 1. Edge-to-Edge Horizontal Atlas Topbar -->
-    <header class="atlas-topbar" id="atlas-topbar">
-      <nav class="atlas-nav" aria-label="Primary navigation">
-        <a href="#spotlight" class="atlas-wordmark" id="brand-home-link" data-view="spotlight" aria-label="Cisco Prompt Navigator">
-          <img src="assets/cisco-logo.svg" alt="Cisco" class="wordmark-logo" width="24" height="13" onerror="this.src='assets/cisco-logo.png'">
-          <em class="wordmark-name">PROMPT NAVIGATOR</em><span>/</span>
-        </a>
+<body class="mds-canvas">
+  <!-- 3-Layer Cisco OneCD Top-Left Atmospheric Glow -->
+  <div class="mds-glow-layer" aria-hidden="true"></div>
 
-        <div class="atlas-nav-links">
-          <a href="#spotlight" data-view="spotlight" id="nav-spotlight" aria-current="page">
-            <span data-icon="briefcase" data-size="15"></span>
-            <span>AE Spotlight</span>
-          </a>
+  <div class="app-shell">
+    <!-- 1. 60px Frosted Top Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button id="brand-home-btn" class="brand-btn" type="button" title="Go to AE Spotlight">
+          <span class="brand-mark">
+            <img src="assets/cisco-logo.svg" alt="Cisco" width="22" height="12" onerror="this.src='assets/cisco-logo.png'">
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">Prompt Navigator</span>
+            <span class="brand-sub">MyAgent · Cisco AI</span>
+          </span>
+        </button>
+      </div>
 
-          <a href="#catalog" data-view="catalog" id="nav-catalog">
-            <span data-icon="layers" data-size="15"></span>
-            <span>Catalog</span>
-          </a>
+      <!-- Single Global Search Pill (Desktop) -->
+      <div class="topbar-search" role="search">
+        <span class="search-icon" data-icon="search" data-size="15"></span>
+        <input
+          type="text"
+          id="global-search-input"
+          class="search-input"
+          placeholder="Search prompts, roles, connectors, or tags..."
+          autocomplete="off"
+          aria-label="Search prompts"
+        >
+        <button id="clear-search-btn" class="search-clear-btn" type="button" title="Clear search" aria-label="Clear search">
+          <span data-icon="x" data-size="13"></span>
+        </button>
+        <span class="search-kbd mono" aria-hidden="true">⌘K</span>
+      </div>
 
-          <a href="#pinned" data-view="pinned" id="nav-pinned">
-            <span data-icon="star" data-size="15"></span>
-            <span>Pinned</span>
-            <span class="nav-badge" id="nav-pinned-count" hidden>0</span>
-          </a>
-
-          <a href="#library" data-view="library" id="nav-library">
-            <span data-icon="database" data-size="15"></span>
-            <span>Library</span>
-          </a>
-        </div>
-      </nav>
-
-      <div class="topbar-utilities">
-        <button id="suggest-prompt-btn" class="btn btn-subtle suggest-topbar-btn" type="button" title="Suggest a new prompt to the team via Webex">
-          <span data-icon="lightbulb" data-size="15"></span>
-          <span class="suggest-label">Suggest Prompt</span>
+      <div class="topbar-actions">
+        <button id="suggest-prompt-btn" class="btn btn-ai-accent topbar-suggest-btn" type="button" title="Suggest a new prompt to the team via Webex">
+          <span class="btn-ai-icon" data-icon="lightbulb" data-size="15"></span>
+          <span>Suggest Prompt</span>
         </button>
 
-        <button id="theme-toggle-btn" class="atlas-theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle Light / Dark mode">
-          <span id="theme-icon" data-icon="moon" data-size="17"></span>
+        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Dark / Light Theme">
+          <span id="theme-icon" data-icon="sun" data-size="16"></span>
         </button>
 
-        <button id="mobile-menu-btn" class="btn btn-subtle mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav-panel" aria-label="Open navigation menu">
-          <span id="mobile-menu-icon" data-icon="menu" data-size="17"></span>
+        <button id="mobile-menu-btn" class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="left-rail" aria-label="Open navigation menu">
+          <span id="mobile-menu-icon" data-icon="menu" data-size="16"></span>
           <span id="mobile-menu-label">Menu</span>
         </button>
       </div>
     </header>
 
-    <!-- Collapsible Mobile Navigation Panel (visible on <= 760px) -->
-    <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" hidden></div>
-    <nav id="mobile-nav-panel" class="mobile-nav-panel" aria-label="Mobile navigation" hidden>
-      <a href="#spotlight" class="mobile-nav-item" data-view="spotlight" aria-current="page">
-        <span class="mobile-nav-item-left">
-          <span data-icon="briefcase" data-size="16"></span>
-          <span>AE Spotlight</span>
-        </span>
-      </a>
+    <!-- 2. Workspace Shell: Hybrid Collapsible Left Rail + Main Canvas -->
+    <div class="workspace-shell" id="workspace-shell">
+      <div class="rail-backdrop" id="rail-backdrop"></div>
 
-      <a href="#catalog" class="mobile-nav-item" data-view="catalog">
-        <span class="mobile-nav-item-left">
-          <span data-icon="layers" data-size="16"></span>
-          <span>Catalog</span>
-        </span>
-      </a>
+      <aside class="left-rail" id="left-rail" aria-label="Primary navigation">
+        <nav class="rail-nav">
+          <div class="rail-section-label">Workspace</div>
 
-      <a href="#pinned" class="mobile-nav-item" data-view="pinned">
-        <span class="mobile-nav-item-left">
-          <span data-icon="star" data-size="16"></span>
-          <span>Pinned</span>
-        </span>
-        <span class="nav-badge" id="mobile-pinned-count" hidden>0</span>
-      </a>
+          <button class="rail-item active" type="button" data-nav="spotlight" id="nav-spotlight">
+            <span class="rail-item-icon" data-icon="briefcase" data-size="17"></span>
+            <span class="rail-item-label">AE Spotlight</span>
+            <span class="rail-item-count" id="count-spotlight">0</span>
+          </button>
 
-      <a href="#library" class="mobile-nav-item" data-view="library">
-        <span class="mobile-nav-item-left">
-          <span data-icon="database" data-size="16"></span>
-          <span>Library</span>
-        </span>
-      </a>
+          <button class="rail-item" type="button" data-nav="catalog" id="nav-catalog" aria-expanded="true">
+            <span class="rail-item-icon" data-icon="layers" data-size="17"></span>
+            <span class="rail-item-label">Catalog</span>
+            <span class="rail-item-count" id="count-all">0</span>
+            <span class="rail-chevron" data-icon="chevronDown" data-size="14"></span>
+          </button>
 
-      <div class="mobile-nav-divider" role="separator"></div>
+          <!-- Inline Nested Role Accordion (expanded rail & mobile drawer) -->
+          <div class="mds-rail-subnav" id="rail-catalog-subnav" role="group" aria-label="Cisco Roles"></div>
 
-      <button id="mobile-suggest-btn" class="mobile-nav-item mobile-nav-action" type="button">
-        <span class="mobile-nav-item-left">
-          <span data-icon="lightbulb" data-size="16"></span>
-          <span>Suggest a New Prompt</span>
-        </span>
-        <span data-icon="arrowUpRight" data-size="15"></span>
-      </button>
-    </nav>
+          <button class="rail-item" type="button" data-nav="pinned" id="nav-pinned">
+            <span class="rail-item-icon" data-icon="star" data-size="17"></span>
+            <span class="rail-item-label">Pinned</span>
+            <span class="rail-item-count" id="count-pinned">0</span>
+          </button>
 
-    <!-- 2. Atlas Page Header & Compact KPI Strip -->
-    <main>
-      <section class="atlas-page-header">
-        <div>
-          <span class="atlas-eyebrow" id="page-eyebrow">Account Executive Focus</span>
-          <h1 id="view-title">Account Executive Spotlight</h1>
-          <p id="view-subtitle" hidden></p>
+          <div class="rail-divider" role="separator"></div>
+          <div class="rail-section-label">Manage</div>
+
+          <button class="rail-item" type="button" data-nav="library" id="nav-library">
+            <span class="rail-item-icon" data-icon="database" data-size="17"></span>
+            <span class="rail-item-label">Library</span>
+            <span class="rail-item-count" id="count-library">0</span>
+          </button>
+
+          <button id="mobile-suggest-btn" class="btn btn-ai-accent rail-mobile-suggest" type="button">
+            <span class="btn-ai-icon" data-icon="lightbulb" data-size="15"></span>
+            <span>Suggest a New Prompt</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <button id="rail-collapse-btn" class="rail-collapse-btn" type="button" title="Collapse navigation rail" aria-label="Collapse navigation rail">
+            <span class="rail-collapse-text">Collapse Rail</span>
+            <span id="rail-collapse-icon" data-icon="panelLeftClose" data-size="16"></span>
+          </button>
         </div>
+      </aside>
 
-        <div class="atlas-kpi-strip" aria-label="Catalog metrics">
-          <span>
-            Showing
-            <b id="kpi-showing">0</b>
-          </span>
-          <span>
-            Curated
-            <b id="kpi-total">0</b>
-          </span>
-          <span>
-            Pinned
-            <b id="kpi-pinned">0</b>
-          </span>
-        </div>
-      </section>
+      <!-- Collapsed Rail Floating SCC Flyout Menu -->
+      <div class="mds-rail-flyout" id="rail-catalog-flyout" role="menu" aria-label="Catalog roles">
+        <div class="flyout-title">Prompt Catalog</div>
+        <div class="flyout-list" id="rail-flyout-list"></div>
+      </div>
 
-      <!-- 3. Rounded Atlas Workspace Container -->
-      <section class="atlas-workspace">
-        <!-- Catalog / Spotlight / Pinned View -->
-        <div id="view-catalog">
-          <!-- Single Compact Toolbar -->
-          <div class="atlas-toolbar">
-            <label class="atlas-search toolbar-search">
-              <span data-icon="search" data-size="15"></span>
+      <!-- 3. Main Content Canvas -->
+      <main class="main-canvas">
+        <!-- View Header + Compact Glass KPI Strip -->
+        <section class="view-header">
+          <div>
+            <span class="view-eyebrow" id="page-eyebrow">Account Executive Focus</span>
+            <h1 class="view-title" id="view-title">Account Executive Spotlight</h1>
+            <p class="view-subtitle" id="view-subtitle" hidden></p>
+          </div>
+
+          <div class="mds-card kpi-strip" aria-label="Catalog metrics">
+            <div class="kpi-item">
+              <span class="kpi-label">Showing</span>
+              <span class="kpi-value mono" id="kpi-showing">0</span>
+            </div>
+            <div class="kpi-sep" aria-hidden="true"></div>
+            <div class="kpi-item">
+              <span class="kpi-label">Curated</span>
+              <span class="kpi-value mono" id="kpi-total">0</span>
+            </div>
+            <div class="kpi-sep" aria-hidden="true"></div>
+            <div class="kpi-item">
+              <span class="kpi-label">Pinned</span>
+              <span class="kpi-value mono" id="kpi-pinned">0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Catalog / AE Spotlight / Pinned View -->
+        <section id="view-catalog">
+          <div class="toolbar">
+            <!-- Mobile-only search mirror (stays in sync with global search) -->
+            <div class="mobile-search-wrap" role="search">
+              <span class="search-icon" data-icon="search" data-size="15"></span>
               <input
                 type="text"
-                id="global-search-input"
-                placeholder="Search prompts, connectors, tags..."
+                id="mobile-search-input"
+                class="search-input"
+                style="padding-right:34px;"
+                placeholder="Search prompts, connectors..."
                 autocomplete="off"
                 aria-label="Search prompts"
               >
-              <button id="clear-search-btn" class="search-clear-btn" type="button" aria-label="Clear search" title="Clear search">
-                <span data-icon="x" data-size="12"></span>
+              <button id="mobile-clear-search-btn" class="search-clear-btn" type="button" title="Clear search" aria-label="Clear search">
+                <span data-icon="x" data-size="13"></span>
               </button>
-              <span class="search-kbd mono" aria-hidden="true">⌘K</span>
-            </label>
+            </div>
 
-            <div class="toolbar-actions">
+            <div class="toolbar-group" style="margin-left:auto;">
               <div class="filters-anchor">
-                <button id="filters-popover-btn" class="btn btn-secondary" type="button" aria-expanded="false" aria-controls="filters-popover">
+                <button id="filters-popover-btn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="filters-popover">
                   <span data-icon="filter" data-size="14"></span>
                   <span>Filters</span>
-                  <span class="filter-count-badge mono" id="filters-active-badge"></span>
+                  <span class="filter-badge" id="filters-active-badge"></span>
                 </button>
 
-                <div id="filters-popover" class="filters-popover" role="dialog" aria-label="Refine prompt filters">
+                <div id="filters-popover" class="mds-popover filters-popover" role="dialog" aria-label="Refine prompt filters">
                   <div class="popover-head">
                     <span class="popover-title">Refine Catalog</span>
-                    <button id="popover-reset-btn" class="btn btn-ghost" type="button">Reset</button>
+                    <button id="popover-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
                   </div>
 
                   <div class="popover-section">
@@ -203,68 +221,47 @@
                 </div>
               </div>
 
-              <button id="toolbar-reset-btn" class="btn btn-ghost" type="button" hidden>
-                <span data-icon="rotateCcw" data-size="14"></span>
+              <button id="toolbar-reset-btn" class="btn btn-ghost btn-sm" type="button" hidden>
+                <span data-icon="rotateCcw" data-size="13"></span>
                 <span>Reset</span>
               </button>
             </div>
           </div>
 
-          <div class="workspace-body">
-            <!-- Keyboard-Accessible Role Tab Strip (visible in Catalog view) -->
-            <div class="role-tabs-wrap" id="role-tabs-wrap" hidden>
-              <div class="atlas-tabs" id="role-tablist" role="tablist" aria-label="Filter by Cisco role"></div>
-            </div>
-
-            <!-- Dismissible Active Filter Chips -->
-            <div class="active-filters-bar" id="active-filters-bar"></div>
-
-            <!-- Prompt Cards Grid -->
-            <div class="prompt-grid" id="prompts-grid"></div>
-          </div>
-        </div>
+          <div class="active-filters-bar" id="active-filters-bar"></div>
+          <div class="prompts-grid" id="prompts-grid"></div>
+        </section>
 
         <!-- Dedicated Library Manager View -->
-        <div id="view-library" hidden>
-          <div class="atlas-toolbar">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <button id="db-add-new-btn" class="btn btn-primary" type="button">
+        <section id="view-library" hidden>
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <button id="db-add-new-btn" class="btn btn-primary btn-sm" type="button">
                 <span data-icon="plus" data-size="14"></span>
                 <span>Add Prompt</span>
               </button>
-              <button id="db-export-btn" class="btn btn-secondary" type="button">
+              <button id="db-export-btn" class="btn btn-secondary btn-sm" type="button">
                 <span data-icon="download" data-size="14"></span>
                 <span>Export JSON</span>
               </button>
-              <button id="db-import-btn" class="btn btn-secondary" type="button">
+              <button id="db-import-btn" class="btn btn-secondary btn-sm" type="button">
                 <span data-icon="upload" data-size="14"></span>
                 <span>Import JSON</span>
               </button>
               <input type="file" id="db-import-file" accept=".json" hidden>
             </div>
 
-            <div class="toolbar-right">
-              <label class="atlas-search">
-                <span data-icon="search" data-size="15"></span>
-                <input
-                  type="text"
-                  id="library-search-input"
-                  placeholder="Filter library table..."
-                  autocomplete="off"
-                  aria-label="Filter library table"
-                >
-              </label>
-
-              <button id="db-reset-btn" class="btn btn-danger-ghost" type="button" title="Restore factory curated prompts">
+            <div class="toolbar-group">
+              <button id="db-reset-btn" class="btn btn-danger-ghost btn-sm" type="button" title="Restore factory curated prompts">
                 <span data-icon="rotateCcw" data-size="14"></span>
                 <span>Reset Defaults</span>
               </button>
             </div>
           </div>
 
-          <div class="workspace-body">
-            <div class="library-table-wrap">
-              <table class="library-table">
+          <div class="mds-card table-card">
+            <div class="table-scroll">
+              <table class="mds-table">
                 <thead>
                   <tr>
                     <th>Prompt</th>
@@ -277,37 +274,37 @@
               </table>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- 4. Native <dialog> Slide-Over Prompt Builder Drawer -->
-  <dialog id="prompt-builder-drawer" class="atlas-drawer" aria-labelledby="builder-title">
-    <header>
+  <!-- 4. Native <dialog> blur(60px) Slide-Over Prompt Builder Drawer -->
+  <dialog id="prompt-builder-drawer" class="mds-drawer builder-dialog" aria-labelledby="builder-title">
+    <div class="drawer-header">
       <div style="min-width:0;">
         <div class="drawer-meta">
-          <span id="builder-bot-badge" class="bot-pill bot-pill--agent"><span class="bot-dot bot-dot--agent"></span>MyAgent</span>
-          <span id="builder-bot-email" class="mono">circuitpulse@webex.bot</span>
+          <span id="builder-bot-badge" class="bot-pill"><span class="bot-dot"></span>MyAgent</span>
+          <span id="builder-bot-email" class="drawer-bot-email mono">circuitpulse@webex.bot</span>
         </div>
-        <h2 id="builder-title">Customize Prompt</h2>
+        <h2 id="builder-title" class="drawer-title">Customize Prompt</h2>
       </div>
 
       <div class="drawer-head-controls">
-        <button id="builder-pin-btn" class="drawer-icon-btn" type="button" title="Pin prompt" aria-label="Pin prompt">
+        <button id="builder-pin-btn" class="pin-btn" type="button" title="Pin prompt" aria-label="Pin prompt">
           <span data-icon="star" data-size="17"></span>
         </button>
-        <button id="builder-feedback-btn" class="drawer-icon-btn" type="button" title="Send feedback on this prompt" aria-label="Send feedback on this prompt">
+        <button id="builder-feedback-btn" class="btn btn-ghost btn-icon" type="button" title="Send feedback on this prompt" aria-label="Send feedback on this prompt">
           <span data-icon="messageSquare" data-size="16"></span>
         </button>
-        <button id="close-builder-btn" type="button" aria-label="Close prompt builder" title="Close (Esc)" autofocus>
+        <button id="close-builder-btn" class="btn btn-ghost btn-icon" type="button" title="Close (Esc)" aria-label="Close prompt builder" autofocus>
           <span data-icon="x" data-size="18"></span>
         </button>
       </div>
-    </header>
+    </div>
 
-    <div class="atlas-drawer-body builder-drawer-body">
-      <p id="builder-desc" class="builder-desc"></p>
+    <div class="drawer-body">
+      <p id="builder-desc" class="drawer-desc"></p>
 
       <div>
         <div class="section-heading">
@@ -332,7 +329,7 @@
     </div>
 
     <div class="drawer-footer">
-      <button id="builder-footer-feedback-btn" class="btn btn-ghost" type="button">
+      <button id="builder-footer-feedback-btn" class="btn btn-ghost btn-sm" type="button">
         <span data-icon="messageSquare" data-size="14"></span>
         <span>Feedback</span>
       </button>
@@ -350,33 +347,30 @@
     </div>
   </dialog>
 
-  <!-- 5. Native <dialog> Webex Feedback & Prompt Suggestion Modal -->
-  <dialog id="feedback-dialog" class="atlas-modal" aria-labelledby="feedback-modal-title">
+  <!-- 5. Native <dialog> blur(60px) Webex Feedback & Prompt Suggestion Modal -->
+  <dialog id="feedback-dialog" class="mds-modal modal-dialog" aria-labelledby="feedback-modal-title">
     <div class="modal-header">
       <div>
-        <span class="atlas-eyebrow" id="feedback-eyebrow">Webex Team Feedback</span>
-        <h2 id="feedback-modal-title">Send Prompt Feedback</h2>
+        <span class="modal-eyebrow" id="feedback-eyebrow">Webex Team Feedback</span>
+        <h2 id="feedback-modal-title" class="modal-title">Share Feedback on Prompt</h2>
       </div>
-      <button id="close-feedback-btn" class="modal-close-btn" type="button" aria-label="Close feedback dialog">
+      <button id="close-feedback-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Close feedback dialog">
         <span data-icon="x" data-size="17"></span>
       </button>
     </div>
 
     <form id="feedback-form" style="display:flex;flex-direction:column;min-height:0;flex:1;">
       <div class="modal-body">
-        <!-- Honeypot field (hidden from humans) -->
         <input type="text" id="feedback-honeypot" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;" aria-hidden="true">
 
-        <!-- Per-Prompt Context Header (feedback mode) -->
         <div id="feedback-prompt-context" class="feedback-context">
           <div>
             <div class="feedback-context-title" id="feedback-context-title"></div>
-            <div style="font-size:12px;color:var(--theme-muted);" id="feedback-context-meta"></div>
+            <div style="font-size:12px;color:var(--mds-text-muted);" id="feedback-context-meta"></div>
           </div>
-          <span id="feedback-context-bot" class="bot-pill bot-pill--agent"><span class="bot-dot bot-dot--agent"></span>MyAgent</span>
+          <span id="feedback-context-bot" class="bot-pill"><span class="bot-dot"></span>MyAgent</span>
         </div>
 
-        <!-- Per-Prompt Sentiment Picker (feedback mode) -->
         <div id="feedback-sentiment-wrap" class="form-group">
           <span class="form-label">How did this prompt perform?</span>
           <div class="sentiment-group" role="group" aria-label="Feedback rating">
@@ -395,7 +389,6 @@
           </div>
         </div>
 
-        <!-- New Prompt Suggestion Fields (suggestion mode) -->
         <div id="suggestion-fields-wrap" hidden>
           <div class="form-group">
             <label class="form-label" for="suggest-title">Proposed Prompt Title</label>
@@ -416,8 +409,8 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="feedback-comment" id="feedback-comment-label">Comments or Suggested Improvement</label>
-          <textarea id="feedback-comment" class="form-textarea" rows="4" placeholder="What worked well, what was missing, or how should we refine this prompt?"></textarea>
+          <label class="form-label" for="feedback-comment" id="feedback-comment-label">Comments or Suggested Refinement</label>
+          <textarea id="feedback-comment" class="form-textarea" rows="4" placeholder="What worked well, what was missing, or how should we improve this prompt?"></textarea>
         </div>
 
         <div class="form-group">
@@ -441,14 +434,14 @@
     </form>
   </dialog>
 
-  <!-- 6. Native <dialog> Add / Edit Prompt Modal -->
-  <dialog id="edit-prompt-modal" class="atlas-modal" aria-labelledby="edit-modal-title">
+  <!-- 6. Native <dialog> blur(60px) Add / Edit Prompt Modal -->
+  <dialog id="edit-prompt-modal" class="mds-modal modal-dialog" aria-labelledby="edit-modal-title">
     <div class="modal-header">
       <div>
-        <span class="atlas-eyebrow">Local Library</span>
-        <h2 id="edit-modal-title">Add Prompt</h2>
+        <span class="modal-eyebrow">Local Library</span>
+        <h2 id="edit-modal-title" class="modal-title">Add Prompt</h2>
       </div>
-      <button id="close-edit-prompt-btn" class="modal-close-btn" type="button" aria-label="Close modal">
+      <button id="close-edit-prompt-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Close modal">
         <span data-icon="x" data-size="17"></span>
       </button>
     </div>
@@ -526,6 +519,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- 8. Application Module -->
-  <script type="module" src="js/app.js?v=20261128b"></script>
+  <script type="module" src="js/app.js?v=20261128c"></script>
 </body>
 </html>

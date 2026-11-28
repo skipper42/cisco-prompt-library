@@ -5,7 +5,8 @@
 const STORAGE_KEY_PROMPTS = 'cisco_prompts_custom_v1';
 const STORAGE_KEY_DELETED = 'cisco_prompts_deleted_v1';
 const STORAGE_KEY_PINNED = 'cisco_prompts_pinned_v1';
-export const STORAGE_KEY_THEME = 'atlas-prompt-nav-theme';
+export const STORAGE_KEY_THEME = 'magnetic-prompt-nav-theme';
+const STORAGE_KEY_RAIL = 'magnetic_prompt_nav_rail_v1';
 const STORAGE_KEY_SENDER = 'cisco_prompts_sender_v1';
 
 export const CANONICAL_ROLES = [
@@ -247,13 +248,23 @@ class PromptsStore {
   getTheme() {
     const stored = localStorage.getItem(STORAGE_KEY_THEME);
     if (stored === 'light' || stored === 'dark') return stored;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'dark';
   }
 
   setTheme(theme) {
     localStorage.setItem(STORAGE_KEY_THEME, theme);
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('light', theme === 'light');
     document.documentElement.style.colorScheme = theme;
+  }
+
+  getRailCollapsed() {
+    return localStorage.getItem(STORAGE_KEY_RAIL) === 'true';
+  }
+
+  setRailCollapsed(collapsed) {
+    localStorage.setItem(STORAGE_KEY_RAIL, String(Boolean(collapsed)));
   }
 
   getSavedSender() {

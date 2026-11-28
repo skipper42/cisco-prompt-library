@@ -3,9 +3,9 @@
  * Posts JSON to the same-origin Cloudflare Worker (/api/feedback -> Webex Space).
  */
 
-import { store } from './prompts-store.js?v=20261128b';
-import { getBotMeta, showToast } from './webex.js?v=20261128b';
-import { trackFeedback, trackFeedbackOpen } from './analytics.js?v=20261128b';
+import { store } from './prompts-store.js?v=20261128c';
+import { getBotMeta, showToast } from './webex.js?v=20261128c';
+import { trackFeedback, trackFeedbackOpen } from './analytics.js?v=20261128c';
 
 const FEEDBACK_ENDPOINT =
   window.location.hostname === 'nav.yappit.org'

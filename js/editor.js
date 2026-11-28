@@ -2,10 +2,10 @@
  * Cisco AI Prompt Navigator — Dedicated Library Manager View & Native <dialog> Editor
  */
 
-import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128b';
-import { icon } from './icons.js?v=20261128b';
-import { escapeHtml, showToast } from './webex.js?v=20261128b';
-import { trackPromptEvent } from './analytics.js?v=20261128b';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128c';
+import { icon } from './icons.js?v=20261128c';
+import { escapeHtml, showToast } from './webex.js?v=20261128c';
+import { trackPromptEvent } from './analytics.js?v=20261128c';
 
 class LibraryManager {
   constructor() {
@@ -35,19 +35,15 @@ class LibraryManager {
       }
     });
 
-    document.getElementById('library-search-input')?.addEventListener('input', (e) => {
-      this.searchTerm = e.target.value.toLowerCase().trim();
-      this.renderTable();
-    });
-
-    document.getElementById('close-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
-    document.getElementById('cancel-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
-
     this.editDialogEl?.addEventListener('click', (e) => {
       if (e.target === this.editDialogEl) this.closeEditModal();
     });
 
     document.getElementById('edit-prompt-form')?.addEventListener('submit', (e) => this.handleSavePrompt(e));
+  }
+
+  setSearchTerm(term) {
+    this.searchTerm = (term || '').toLowerCase().trim();
   }
 
   renderTable() {
@@ -70,7 +66,7 @@ class LibraryManager {
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="4" style="text-align:center;padding:36px 16px;color:var(--theme-muted);">
+          <td colspan="4" style="text-align:center;padding:36px 16px;color:var(--mds-text-muted);">
             No prompts match "${escapeHtml(this.searchTerm)}".
           </td>
         </tr>
@@ -83,7 +79,7 @@ class LibraryManager {
       const customTag = p.is_custom ? '<span class="custom-tag">Custom</span>' : '';
       const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
         ? p.connectors.slice(0, 3).map(c => `<span class="connector-tag mono">${escapeHtml(c)}</span>`).join(' ')
-        : '<span style="color:var(--theme-muted);">—</span>';
+        : '<span style="color:var(--mds-text-muted);">—</span>';
 
       return `
         <tr>
@@ -91,7 +87,7 @@ class LibraryManager {
             <div class="table-title">${escapeHtml(p.title)} ${customTag}</div>
             <div class="table-sub">${escapeHtml(p.category || 'General')}</div>
           </td>
-          <td style="color:var(--theme-muted);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
+          <td style="color:var(--mds-text-secondary);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
           <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${connectors}</div></td>
           <td style="text-align:right;white-space:nowrap;">
             <div class="table-actions">

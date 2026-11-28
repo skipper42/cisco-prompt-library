@@ -1,16 +1,16 @@
 /**
- * Cisco AI Prompt Navigator — Atlas Design Main Controller
- * Horizontal Atlas topbar, roving-tabindex Role tabs, single compact toolbar,
- * Filters popover, native <dialog> Builder drawer & Webex Feedback pipeline.
+ * Cisco AI Prompt Navigator — Elevated Cisco Magnetic / OneCD UI Controller (v2)
+ * Hybrid Collapsible Left Rail (+ Collapsed SCC Flyout + Mobile Drawer),
+ * Frosted Filters Popover, Native <dialog> Builder & Feedback, and 100% Intact GA4 Telemetry.
  */
 
-import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128b';
-import { promptBuilder } from './prompt-builder.js?v=20261128b';
-import { feedbackDialog } from './feedback.js?v=20261128b';
-import { libraryManager } from './editor.js?v=20261128b';
-import { hydrateIcons, icon } from './icons.js?v=20261128b';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128b';
-import { initAnalytics, trackFilterApply, trackPromptEvent, trackRoleTab, trackSearch, trackThemeToggle, trackViewChange } from './analytics.js?v=20261128b';
+import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128c';
+import { promptBuilder } from './prompt-builder.js?v=20261128c';
+import { feedbackDialog } from './feedback.js?v=20261128c';
+import { libraryManager } from './editor.js?v=20261128c';
+import { hydrateIcons, icon } from './icons.js?v=20261128c';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128c';
+import { initAnalytics, trackFilterApply, trackPromptEvent, trackRoleTab, trackSearch, trackThemeToggle, trackViewChange } from './analytics.js?v=20261128c';
 
 const VIEW_META = {
   spotlight: {
@@ -42,6 +42,8 @@ class App {
     this.selectedCategory = 'all';
     this.selectedConnectors = new Set();
     this.searchTerm = '';
+    this.catalogAccordionOpen = true;
+    this.flyoutCloseTimer = null;
   }
 
   async init() {
@@ -55,30 +57,32 @@ class App {
 
     await store.init();
 
-    this.setupTopbarNav();
+    this.setupScrollHeader();
+    this.setupRail();
     this.setupSearchAndFilters();
     this.setupKeyboardShortcuts();
 
     store.subscribe(() => this.render());
 
-    // Respect initial URL hash (#catalog, #pinned, #library, #spotlight)
     this.syncViewFromHash(false);
     window.addEventListener('hashchange', () => this.syncViewFromHash(true));
-
     this.render();
   }
 
-  /* ========================================================================
-     Atlas Dual-Theme Engine (OS sync + cross-tab storage sync)
-     ======================================================================== */
+  setupScrollHeader() {
+    const topbar = document.getElementById('topbar');
+    if (!topbar) return;
+    window.addEventListener('scroll', () => {
+      topbar.classList.toggle('is-scrolled', window.scrollY > 8);
+    }, { passive: true });
+  }
+
   setupThemeSync() {
     const apply = () => {
       const theme = store.getTheme();
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
+      store.setTheme(theme);
       this.updateThemeToggleUI(theme);
     };
-
     apply();
 
     document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
@@ -86,10 +90,6 @@ class App {
       store.setTheme(next);
       this.updateThemeToggleUI(next);
       trackThemeToggle(next);
-    });
-
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (!localStorage.getItem(STORAGE_KEY_THEME)) apply();
     });
 
     window.addEventListener('storage', (e) => {
@@ -100,57 +100,134 @@ class App {
   updateThemeToggleUI(theme) {
     const btn = document.getElementById('theme-toggle-btn');
     const iconEl = document.getElementById('theme-icon');
-    if (iconEl) iconEl.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon', 17);
+    if (iconEl) iconEl.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon', 16);
     if (btn) btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
   }
 
   /* ========================================================================
-     Edge-to-Edge Horizontal Atlas Topbar Navigation
+     Hybrid Collapsible Magnetic Left Rail + Floating SCC Flyout + Mobile Drawer
      ======================================================================== */
-  setupTopbarNav() {
-    document.querySelectorAll('a[data-view]').forEach(link => {
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const view = link.getAttribute('data-view');
-        const sourceUi = link.closest('#mobile-nav-panel') ? 'mobile_menu' : 'topbar';
-        this.setMobileMenuOpen(false);
-        this.navigateTo(view, sourceUi);
-      });
+  setupRail() {
+    const shell = document.getElementById('workspace-shell');
+    const collapseBtn = document.getElementById('rail-collapse-btn');
+    const collapseIcon = document.getElementById('rail-collapse-icon');
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileIcon = document.getElementById('mobile-menu-icon');
+    const mobileLabel = document.getElementById('mobile-menu-label');
+    const backdrop = document.getElementById('rail-backdrop');
+    const catalogBtn = document.getElementById('nav-catalog');
+    const flyout = document.getElementById('rail-catalog-flyout');
+
+    const applyCollapsed = (collapsed) => {
+      shell.classList.toggle('rail-collapsed', collapsed);
+      if (collapseIcon) collapseIcon.innerHTML = icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 16);
+      if (collapseBtn) collapseBtn.title = collapsed ? 'Expand navigation rail' : 'Collapse navigation rail';
+      if (!collapsed) this.closeFlyout();
+    };
+
+    applyCollapsed(store.getRailCollapsed());
+
+    collapseBtn?.addEventListener('click', () => {
+      const next = !shell.classList.contains('rail-collapsed');
+      store.setRailCollapsed(next);
+      applyCollapsed(next);
     });
+
+    const setMobileRail = (open) => {
+      shell.classList.toggle('mobile-rail-open', open);
+      backdrop.classList.toggle('active', open);
+      mobileBtn?.setAttribute('aria-expanded', String(open));
+      mobileBtn?.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      if (mobileIcon) mobileIcon.innerHTML = icon(open ? 'x' : 'menu', 16);
+      if (mobileLabel) mobileLabel.textContent = open ? 'Close' : 'Menu';
+    };
+    this.closeMobileRail = () => setMobileRail(false);
+
+    mobileBtn?.addEventListener('click', () => {
+      setMobileRail(!shell.classList.contains('mobile-rail-open'));
+    });
+    backdrop?.addEventListener('click', () => setMobileRail(false));
+
+    const navSource = () => (window.innerWidth <= 900 ? 'mobile_menu' : 'left_rail');
+
+    document.getElementById('brand-home-btn')?.addEventListener('click', () => {
+      this.navigateTo('spotlight', 'all', 'topbar');
+    });
+
+    document.getElementById('nav-spotlight')?.addEventListener('click', () => this.navigateTo('spotlight', 'all', navSource()));
+    document.getElementById('nav-pinned')?.addEventListener('click', () => this.navigateTo('pinned', 'all', navSource()));
+    document.getElementById('nav-library')?.addEventListener('click', () => this.navigateTo('library', 'all', navSource()));
 
     document.getElementById('suggest-prompt-btn')?.addEventListener('click', (e) => {
       feedbackDialog.openSuggestion(e.currentTarget, 'topbar');
     });
 
     document.getElementById('mobile-suggest-btn')?.addEventListener('click', (e) => {
-      this.setMobileMenuOpen(false);
-      feedbackDialog.openSuggestion(document.getElementById('mobile-menu-btn') || e.currentTarget, 'mobile_menu');
+      setMobileRail(false);
+      feedbackDialog.openSuggestion(mobileBtn || e.currentTarget, 'mobile_menu');
     });
 
-    document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
-      const panel = document.getElementById('mobile-nav-panel');
-      this.setMobileMenuOpen(Boolean(panel?.hidden));
+    // Catalog parent button: inline accordion when expanded, floating SCC flyout when collapsed
+    catalogBtn?.addEventListener('click', (e) => {
+      const isCollapsedDesktop = shell.classList.contains('rail-collapsed') && window.innerWidth > 900;
+      if (isCollapsedDesktop) {
+        e.stopPropagation();
+        clearTimeout(this.flyoutCloseTimer);
+        this.openFlyout(catalogBtn);
+        return;
+      }
+
+      if (this.activeView !== 'catalog') {
+        this.catalogAccordionOpen = true;
+        this.navigateTo('catalog', 'all', navSource());
+      } else {
+        this.catalogAccordionOpen = !this.catalogAccordionOpen;
+        this.syncRailAccordion();
+      }
     });
 
-    document.getElementById('mobile-nav-backdrop')?.addEventListener('click', () => {
-      this.setMobileMenuOpen(false);
+    catalogBtn?.addEventListener('mouseenter', () => {
+      if (shell.classList.contains('rail-collapsed') && window.innerWidth > 900) {
+        clearTimeout(this.flyoutCloseTimer);
+        this.openFlyout(catalogBtn);
+      }
+    });
+    catalogBtn?.addEventListener('mouseleave', () => {
+      if (shell.classList.contains('rail-collapsed')) this.scheduleFlyoutClose();
+    });
+    flyout?.addEventListener('mouseenter', () => clearTimeout(this.flyoutCloseTimer));
+    flyout?.addEventListener('mouseleave', () => this.scheduleFlyoutClose());
+
+    document.addEventListener('click', (e) => {
+      if (!flyout.classList.contains('open')) return;
+      if (!flyout.contains(e.target) && !catalogBtn.contains(e.target)) this.closeFlyout();
     });
   }
 
-  setMobileMenuOpen(open) {
-    const panel = document.getElementById('mobile-nav-panel');
-    const backdrop = document.getElementById('mobile-nav-backdrop');
-    const btn = document.getElementById('mobile-menu-btn');
-    const iconEl = document.getElementById('mobile-menu-icon');
-    const labelEl = document.getElementById('mobile-menu-label');
-    if (!panel || !btn) return;
+  openFlyout(anchorEl) {
+    const flyout = document.getElementById('rail-catalog-flyout');
+    if (!flyout || !anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const maxTop = window.innerHeight - 320;
+    flyout.style.top = `${Math.max(66, Math.min(rect.top, maxTop))}px`;
+    flyout.classList.add('open');
+  }
 
-    panel.hidden = !open;
-    if (backdrop) backdrop.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-    btn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-    if (iconEl) iconEl.innerHTML = icon(open ? 'x' : 'menu', 17);
-    if (labelEl) labelEl.textContent = open ? 'Close' : 'Menu';
+  closeFlyout() {
+    document.getElementById('rail-catalog-flyout')?.classList.remove('open');
+  }
+
+  scheduleFlyoutClose() {
+    clearTimeout(this.flyoutCloseTimer);
+    this.flyoutCloseTimer = setTimeout(() => this.closeFlyout(), 180);
+  }
+
+  syncRailAccordion() {
+    const subnav = document.getElementById('rail-catalog-subnav');
+    const btn = document.getElementById('nav-catalog');
+    if (!subnav || !btn) return;
+    subnav.classList.toggle('collapsed', !this.catalogAccordionOpen);
+    btn.setAttribute('aria-expanded', String(this.catalogAccordionOpen));
   }
 
   syncViewFromHash(shouldRender) {
@@ -161,44 +238,53 @@ class App {
     }
   }
 
-  navigateTo(view, sourceUi = 'topbar') {
+  navigateTo(view, role = 'all', sourceUi = 'left_rail') {
     this.activeView = view;
+    if (view === 'catalog') {
+      this.selectedRole = role;
+      this.catalogAccordionOpen = true;
+    } else {
+      this.selectedRole = 'all';
+    }
     this.selectedCategory = 'all';
     this.selectedConnectors.clear();
-    if (view !== 'catalog') this.selectedRole = 'all';
+    this.closeFlyout();
     this.closeFiltersPopover();
+    this.closeMobileRail?.();
     if (window.location.hash !== `#${view}`) {
       history.replaceState(null, '', `#${view}`);
     }
     trackViewChange(view, sourceUi);
+    if (view === 'catalog' && role !== 'all') trackRoleTab(role);
     this.render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* ========================================================================
-     Single Compact Toolbar: Segmented Bot Switch, Pill Search & Filters Popover
+     Single Global Search & Frosted Filters Popover
      ======================================================================== */
   setupSearchAndFilters() {
-    const searchInput = document.getElementById('global-search-input');
-    const clearBtn = document.getElementById('clear-search-btn');
+    const desktopInput = document.getElementById('global-search-input');
+    const desktopClear = document.getElementById('clear-search-btn');
+    const mobileInput = document.getElementById('mobile-search-input');
+    const mobileClear = document.getElementById('mobile-clear-search-btn');
 
-    searchInput?.addEventListener('input', (e) => {
-      this.searchTerm = e.target.value.toLowerCase().trim();
-      clearBtn?.classList.toggle('visible', Boolean(this.searchTerm));
+    const syncSearch = (rawValue) => {
+      this.searchTerm = rawValue.toLowerCase().trim();
+      if (desktopInput && desktopInput.value !== rawValue) desktopInput.value = rawValue;
+      if (mobileInput && mobileInput.value !== rawValue) mobileInput.value = rawValue;
+      desktopClear?.classList.toggle('visible', Boolean(this.searchTerm));
+      mobileClear?.classList.toggle('visible', Boolean(this.searchTerm));
+      libraryManager.setSearchTerm(this.searchTerm);
       trackSearch(this.searchTerm);
       this.render();
-    });
+    };
 
-    clearBtn?.addEventListener('click', () => {
-      if (!searchInput) return;
-      searchInput.value = '';
-      this.searchTerm = '';
-      clearBtn.classList.remove('visible');
-      searchInput.focus();
-      this.render();
-    });
+    desktopInput?.addEventListener('input', (e) => syncSearch(e.target.value));
+    mobileInput?.addEventListener('input', (e) => syncSearch(e.target.value));
+    desktopClear?.addEventListener('click', () => { syncSearch(''); desktopInput?.focus(); });
+    mobileClear?.addEventListener('click', () => { syncSearch(''); mobileInput?.focus(); });
 
-    // Filters Popover
     const popoverBtn = document.getElementById('filters-popover-btn');
     const popover = document.getElementById('filters-popover');
 
@@ -211,9 +297,7 @@ class App {
 
     document.addEventListener('click', (e) => {
       if (!popover?.classList.contains('open')) return;
-      if (!popover.contains(e.target) && !popoverBtn.contains(e.target)) {
-        this.closeFiltersPopover();
-      }
+      if (!popover.contains(e.target) && !popoverBtn.contains(e.target)) this.closeFiltersPopover();
     });
 
     document.getElementById('category-filter-select')?.addEventListener('change', (e) => {
@@ -225,11 +309,8 @@ class App {
     const resetAll = () => {
       this.selectedCategory = 'all';
       this.selectedConnectors.clear();
-      this.searchTerm = '';
-      if (searchInput) searchInput.value = '';
-      clearBtn?.classList.remove('visible');
+      syncSearch('');
       this.closeFiltersPopover();
-      this.render();
     };
 
     document.getElementById('toolbar-reset-btn')?.addEventListener('click', resetAll);
@@ -249,8 +330,8 @@ class App {
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        const target = this.activeView === 'library'
-          ? document.getElementById('library-search-input')
+        const target = window.innerWidth <= 900
+          ? document.getElementById('mobile-search-input')
           : document.getElementById('global-search-input');
         target?.focus();
         target?.select();
@@ -258,12 +339,13 @@ class App {
       }
 
       if (e.key === 'Escape') {
-        if (!document.getElementById('mobile-nav-panel')?.hidden) {
-          this.setMobileMenuOpen(false);
-        }
         if (document.getElementById('filters-popover')?.classList.contains('open')) {
           this.closeFiltersPopover();
         }
+        if (document.getElementById('rail-catalog-flyout')?.classList.contains('open')) {
+          this.closeFlyout();
+        }
+        this.closeMobileRail?.();
       }
     });
   }
@@ -274,23 +356,7 @@ class App {
   render() {
     const allPrompts = store.getAllPrompts();
     const pinnedCount = store.getPinnedCount();
-
-    // Sync desktop & mobile nav active state + pinned badges
-    document.querySelectorAll('a[data-view]:not(.atlas-wordmark)').forEach(a => {
-      if (a.getAttribute('data-view') === this.activeView) {
-        a.setAttribute('aria-current', 'page');
-      } else {
-        a.removeAttribute('aria-current');
-      }
-    });
-
-    ['nav-pinned-count', 'mobile-pinned-count'].forEach(id => {
-      const badge = document.getElementById(id);
-      if (badge) {
-        badge.textContent = String(pinnedCount);
-        badge.hidden = pinnedCount === 0;
-      }
-    });
+    this.renderRailNavigation(allPrompts, pinnedCount);
 
     document.getElementById('kpi-total').textContent = String(allPrompts.length);
     document.getElementById('kpi-pinned').textContent = String(pinnedCount);
@@ -301,7 +367,8 @@ class App {
     if (this.activeView === 'library') {
       catalogPanel.hidden = true;
       libraryPanel.hidden = false;
-      this.renderPageHeader();
+      this.renderViewHeader();
+      libraryManager.setSearchTerm(this.searchTerm);
       const shown = libraryManager.renderTable();
       document.getElementById('kpi-showing').textContent = String(shown);
       return;
@@ -310,116 +377,19 @@ class App {
     catalogPanel.hidden = false;
     libraryPanel.hidden = true;
 
-    this.renderRoleTabs(allPrompts);
     const basePrompts = this.getViewBasePrompts(allPrompts);
     this.renderFilterPopoverFacets(basePrompts);
     const filtered = this.applyActiveFilters(basePrompts);
 
     document.getElementById('kpi-showing').textContent = String(filtered.length);
-    this.renderPageHeader();
+    this.renderViewHeader();
     this.renderActiveFilterChips();
     this.renderPromptsGrid(filtered);
   }
 
-  renderPageHeader() {
-    const meta = VIEW_META[this.activeView] || VIEW_META.catalog;
-    const eyebrow = document.getElementById('page-eyebrow');
-    const title = document.getElementById('view-title');
-    const subtitle = document.getElementById('view-subtitle');
-
-    if (this.activeView === 'catalog' && this.selectedRole !== 'all') {
-      eyebrow.textContent = 'Role Catalog';
-      title.textContent = ROLE_SHORT_LABELS[this.selectedRole] || this.selectedRole;
-      subtitle.textContent = `Curated prompts tailored for ${this.selectedRole}.`;
-      subtitle.hidden = false;
-    } else {
-      eyebrow.textContent = meta.eyebrow;
-      title.textContent = meta.title;
-      subtitle.textContent = meta.subtitle || '';
-      subtitle.hidden = !meta.subtitle;
-    }
-  }
-
-  renderRoleTabs(allPrompts) {
-    const wrap = document.getElementById('role-tabs-wrap');
-    const tablist = document.getElementById('role-tablist');
-    if (!wrap || !tablist) return;
-
-    if (this.activeView !== 'catalog') {
-      wrap.hidden = true;
-      return;
-    }
-
-    wrap.hidden = false;
-    const roleCounts = new Map();
-    allPrompts.forEach(p => {
-      if (p.role && p.role !== 'Account Executive Spotlight') {
-        roleCounts.set(p.role, (roleCounts.get(p.role) || 0) + 1);
-      }
-    });
-
-    const entries = [
-      { role: 'all', label: 'All Roles', count: allPrompts.length },
-      ...Array.from(roleCounts.entries()).map(([role, count]) => ({
-        role,
-        label: ROLE_SHORT_LABELS[role] || role,
-        count
-      }))
-    ];
-
-    tablist.innerHTML = entries.map(e => {
-      const selected = this.selectedRole === e.role;
-      return `
-        <button
-          type="button"
-          role="tab"
-          aria-selected="${selected}"
-          tabindex="${selected ? '0' : '-1'}"
-          data-role="${escapeHtml(e.role)}"
-        >
-          <span>${escapeHtml(e.label)}</span>
-          <span class="tab-count mono">${e.count}</span>
-        </button>
-      `;
-    }).join('');
-
-    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
-    tabs.forEach((tab, idx) => {
-      tab.addEventListener('click', () => {
-        this.selectedRole = tab.getAttribute('data-role');
-        this.selectedCategory = 'all';
-        this.selectedConnectors.clear();
-        trackRoleTab(this.selectedRole);
-        this.render();
-      });
-
-      // Roving tabIndex keyboard navigation (ArrowLeft / ArrowRight / Home / End)
-      tab.addEventListener('keydown', (e) => {
-        let nextIdx = null;
-        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
-        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
-        else if (e.key === 'Home') nextIdx = 0;
-        else if (e.key === 'End') nextIdx = tabs.length - 1;
-        if (nextIdx !== null) {
-          e.preventDefault();
-          const nextTab = tabs[nextIdx];
-          this.selectedRole = nextTab.getAttribute('data-role');
-          this.selectedCategory = 'all';
-          this.selectedConnectors.clear();
-          this.render();
-          document.querySelector(`#role-tablist [data-role="${CSS.escape(this.selectedRole)}"]`)?.focus();
-        }
-      });
-    });
-  }
-
   getViewBasePrompts(allPrompts) {
-    if (this.activeView === 'spotlight') {
-      return allPrompts.filter(p => store.isSpotlightPrompt(p));
-    }
-    if (this.activeView === 'pinned') {
-      return allPrompts.filter(p => p.is_pinned);
-    }
+    if (this.activeView === 'spotlight') return allPrompts.filter(p => store.isSpotlightPrompt(p));
+    if (this.activeView === 'pinned') return allPrompts.filter(p => p.is_pinned);
     if (this.activeView === 'catalog' && this.selectedRole !== 'all') {
       return allPrompts.filter(p => p.role === this.selectedRole);
     }
@@ -428,9 +398,7 @@ class App {
 
   applyActiveFilters(prompts) {
     return prompts.filter(p => {
-      if (this.selectedCategory !== 'all' && p.category !== this.selectedCategory) {
-        return false;
-      }
+      if (this.selectedCategory !== 'all' && p.category !== this.selectedCategory) return false;
       if (this.selectedConnectors.size > 0) {
         const pConns = new Set(Array.isArray(p.connectors) ? p.connectors : []);
         if (!Array.from(this.selectedConnectors).some(c => pConns.has(c))) return false;
@@ -448,6 +416,94 @@ class App {
       }
       return true;
     });
+  }
+
+  renderRailNavigation(allPrompts, pinnedCount) {
+    const aeCount = allPrompts.filter(p => store.isSpotlightPrompt(p)).length;
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+
+    setText('count-spotlight', aeCount);
+    setText('count-all', allPrompts.length);
+    setText('count-pinned', pinnedCount);
+    setText('count-library', allPrompts.length);
+
+    document.getElementById('nav-spotlight')?.classList.toggle('active', this.activeView === 'spotlight');
+    document.getElementById('nav-catalog')?.classList.toggle('active', this.activeView === 'catalog');
+    document.getElementById('nav-pinned')?.classList.toggle('active', this.activeView === 'pinned');
+    document.getElementById('nav-library')?.classList.toggle('active', this.activeView === 'library');
+
+    this.syncRailAccordion();
+
+    const roleCounts = new Map();
+    allPrompts.forEach(p => {
+      if (p.role && p.role !== 'Account Executive Spotlight') {
+        roleCounts.set(p.role, (roleCounts.get(p.role) || 0) + 1);
+      }
+    });
+
+    const entries = [
+      { role: 'all', label: 'All Prompts', count: allPrompts.length },
+      ...Array.from(roleCounts.entries()).map(([role, count]) => ({
+        role,
+        label: ROLE_SHORT_LABELS[role] || role,
+        count
+      }))
+    ];
+
+    const subnav = document.getElementById('rail-catalog-subnav');
+    if (subnav) {
+      subnav.innerHTML = entries.map(e => {
+        const isActive = this.activeView === 'catalog' && this.selectedRole === e.role;
+        return `
+          <button class="rail-subitem ${isActive ? 'active' : ''}" type="button" data-role="${escapeHtml(e.role)}">
+            <span class="rail-subitem-text">${escapeHtml(e.label)}</span>
+            <span class="rail-item-count">${e.count}</span>
+          </button>
+        `;
+      }).join('');
+      subnav.querySelectorAll('.rail-subitem').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.navigateTo('catalog', btn.getAttribute('data-role'), window.innerWidth <= 900 ? 'mobile_menu' : 'left_rail');
+        });
+      });
+    }
+
+    const flyoutList = document.getElementById('rail-flyout-list');
+    if (flyoutList) {
+      flyoutList.innerHTML = entries.map(e => {
+        const isActive = this.activeView === 'catalog' && this.selectedRole === e.role;
+        return `
+          <button class="flyout-item ${isActive ? 'active' : ''}" type="button" role="menuitem" data-role="${escapeHtml(e.role)}">
+            <span>${escapeHtml(e.label)}</span>
+            <span class="rail-item-count">${e.count}</span>
+          </button>
+        `;
+      }).join('');
+      flyoutList.querySelectorAll('.flyout-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.navigateTo('catalog', btn.getAttribute('data-role'), 'rail_flyout');
+        });
+      });
+    }
+  }
+
+  renderViewHeader() {
+    const meta = VIEW_META[this.activeView] || VIEW_META.catalog;
+    const eyebrow = document.getElementById('page-eyebrow');
+    const title = document.getElementById('view-title');
+    const subtitle = document.getElementById('view-subtitle');
+
+    if (this.activeView === 'catalog' && this.selectedRole !== 'all') {
+      eyebrow.textContent = 'Role Catalog';
+      title.textContent = ROLE_SHORT_LABELS[this.selectedRole] || this.selectedRole;
+      subtitle.textContent = `Curated prompts tailored for ${this.selectedRole}.`;
+      subtitle.hidden = false;
+    } else {
+      eyebrow.textContent = meta.eyebrow;
+      title.textContent = meta.title;
+      subtitle.textContent = meta.subtitle || '';
+      subtitle.hidden = !meta.subtitle;
+    }
   }
 
   renderFilterPopoverFacets(basePrompts) {
@@ -473,12 +529,7 @@ class App {
 
     const sortedConns = Array.from(connectorCounts.entries()).sort((a, b) => b[1] - a[1]);
     connGrid.innerHTML = sortedConns.map(([name, count]) => `
-      <button
-        type="button"
-        class="facet-chip"
-        aria-pressed="${this.selectedConnectors.has(name)}"
-        data-connector="${escapeHtml(name)}"
-      >
+      <button type="button" class="facet-chip" aria-pressed="${this.selectedConnectors.has(name)}" data-connector="${escapeHtml(name)}">
         <span>${escapeHtml(name)}</span>
         <span class="mono" style="opacity:0.7;">${count}</span>
       </button>
@@ -538,9 +589,12 @@ class App {
         if (type === 'connector') this.selectedConnectors.delete(val);
         if (type === 'search') {
           this.searchTerm = '';
-          const input = document.getElementById('global-search-input');
-          if (input) input.value = '';
+          ['global-search-input', 'mobile-search-input'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
           document.getElementById('clear-search-btn')?.classList.remove('visible');
+          document.getElementById('mobile-clear-search-btn')?.classList.remove('visible');
         }
         this.render();
       });
@@ -554,19 +608,19 @@ class App {
     if (prompts.length === 0) {
       const isPinnedEmpty = this.activeView === 'pinned' && !this.searchTerm && this.selectedCategory === 'all' && this.selectedConnectors.size === 0;
       grid.innerHTML = `
-        <div class="empty-state">
+        <div class="mds-card empty-state">
           <div class="empty-icon">${icon(isPinnedEmpty ? 'star' : 'searchX', 20)}</div>
           <h3>${isPinnedEmpty ? 'No pinned prompts yet' : 'No matching prompts'}</h3>
           <p>${isPinnedEmpty
-            ? 'Star any prompt card to keep it handy here for recurring Cisco AI workflows.'
+            ? 'Star any prompt card to keep it handy here for recurring MyAgent workflows.'
             : 'Try clearing a filter or broadening your search term.'}</p>
-          <button class="btn btn-secondary" id="empty-action-btn" type="button">
+          <button class="btn btn-secondary btn-sm" id="empty-action-btn" type="button">
             ${isPinnedEmpty ? 'Browse Full Catalog' : 'Reset Filters'}
           </button>
         </div>
       `;
       document.getElementById('empty-action-btn')?.addEventListener('click', () => {
-        if (isPinnedEmpty) this.navigateTo('catalog');
+        if (isPinnedEmpty) this.navigateTo('catalog', 'all', 'empty_state');
         else document.getElementById('toolbar-reset-btn')?.click();
       });
       return;
@@ -623,12 +677,10 @@ class App {
       : '';
 
     return `
-      <article class="prompt-card" data-id="${escapeHtml(p.id)}" tabindex="0">
+      <article class="mds-card mds-card--interactive prompt-card" data-id="${escapeHtml(p.id)}" tabindex="0">
         <div>
           <div class="card-head">
-            <div class="card-pills">
-              <span class="cat-pill" title="${escapeHtml(p.category || 'General')}">${escapeHtml(p.category || 'General')}</span>
-            </div>
+            <span class="cat-pill" title="${escapeHtml(p.category || 'General')}">${escapeHtml(p.category || 'General')}</span>
             <button class="pin-btn ${p.is_pinned ? 'pinned' : ''}" type="button" title="${p.is_pinned ? 'Unpin prompt' : 'Pin prompt'}" aria-label="${p.is_pinned ? 'Unpin prompt' : 'Pin prompt'}">
               ${icon('star', 16, '', p.is_pinned ? 'currentColor' : 'none')}
             </button>
@@ -642,19 +694,19 @@ class App {
         </div>
 
         <div class="card-footer">
-          <button class="btn btn-primary use-prompt-btn" type="button">
+          <button class="btn btn-primary btn-sm use-prompt-btn" type="button">
             ${icon('play', 12, '', 'currentColor')}
             <span>Customize</span>
           </button>
 
           <div class="card-actions">
-            <button class="btn btn-secondary btn-icon quick-copy-btn" type="button" title="Copy raw prompt" aria-label="Copy prompt">
+            <button class="btn btn-secondary btn-sm btn-icon quick-copy-btn" type="button" title="Copy raw prompt" aria-label="Copy prompt">
               ${icon('copy', 14)}
             </button>
-            <button class="btn btn-secondary btn-icon quick-webex-btn" type="button" title="Copy &amp; open Webex (${escapeHtml(bot.name)})" aria-label="Copy and open Webex">
+            <button class="btn btn-secondary btn-sm btn-icon quick-webex-btn" type="button" title="Copy &amp; open Webex (${escapeHtml(bot.name)})" aria-label="Copy and open Webex">
               ${icon('send', 14)}
             </button>
-            <button class="btn btn-secondary btn-icon quick-feedback-btn" type="button" title="Send feedback on this prompt" aria-label="Send feedback on ${escapeHtml(p.title)}">
+            <button class="btn btn-secondary btn-sm btn-icon quick-feedback-btn" type="button" title="Send feedback on this prompt" aria-label="Send feedback on ${escapeHtml(p.title)}">
               ${icon('messageSquare', 14)}
             </button>
           </div>

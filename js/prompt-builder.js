@@ -3,11 +3,11 @@
  * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
-import { store } from './prompts-store.js?v=20261128b';
-import { feedbackDialog } from './feedback.js?v=20261128b';
-import { icon } from './icons.js?v=20261128b';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128b';
-import { getDwellBucket, trackPromptEvent } from './analytics.js?v=20261128b';
+import { store } from './prompts-store.js?v=20261128c';
+import { feedbackDialog } from './feedback.js?v=20261128c';
+import { icon } from './icons.js?v=20261128c';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128c';
+import { getDwellBucket, trackPromptEvent } from './analytics.js?v=20261128c';
 
 class PromptBuilder {
   constructor() {
@@ -127,7 +127,7 @@ class PromptBuilder {
     container.innerHTML = '';
 
     if (fields.length === 0) {
-      container.innerHTML = `<p style="font-size:13.5px;color:var(--theme-muted);">No variables required — copy this prompt directly or open Webex to paste it.</p>`;
+      container.innerHTML = `<p style="font-size:13.5px;color:var(--mds-text-muted);">No variables required — copy this prompt directly or open Webex to paste it.</p>`;
     } else {
       fields.forEach((field, idx) => {
         const group = document.createElement('div');
