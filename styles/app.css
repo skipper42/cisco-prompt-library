@@ -485,7 +485,8 @@ svg {
   text-align: center;
 }
 .workspace-shell.rail-collapsed .rail-item-label {
-  font-size: 10px;
+  font-size: 9.5px;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   max-width: 100%;
 }
@@ -1465,12 +1466,15 @@ svg {
 
   .mobile-menu-toggle {
     display: inline-flex;
-    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
     padding: 0 12px;
     gap: 6px;
     border-radius: var(--mds-radius-lg);
     font-size: 12.5px;
     font-weight: 600;
+    line-height: 1;
     background: var(--mds-bg-surface-glass);
     border: 1px solid var(--mds-border-default);
     color: var(--mds-text-primary);
