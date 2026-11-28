@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Analytics · Cisco AI Prompt Navigator</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Internal adoption and prompt usage telemetry for Cisco AI Prompt Navigator.">
+
+  <!-- Synchronous anti-FOUC dual-theme bootstrapper (synced with nav.yappit.org) -->
+  <script>
+    try {
+      var k = 'magnetic-prompt-nav-theme';
+      var t = localStorage.getItem(k);
+      if (t !== 'light' && t !== 'dark') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark', t === 'dark');
+      document.documentElement.classList.toggle('light', t === 'light');
+      document.documentElement.style.colorScheme = t;
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  </script>
+
+  <!-- Typography (progressive fallback to system UI / Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Cisco Magnetic / OneCD Dual-Theme Foundation & Analytics Styles -->
+  <link rel="stylesheet" href="../styles/magnetic-onecd-theme.css?v=20261128d">
+  <link rel="stylesheet" href="styles/analytics.css?v=20261128d">
+
+  <!-- Custom Curly Brackets SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=20261128d">
+</head>
+<body class="mds-canvas">
+  <!-- 3-Layer Cisco OneCD Top-Left Atmospheric Glow -->
+  <div class="mds-glow-layer" aria-hidden="true"></div>
+
+  <!-- 1. Team Passcode Unlock Gate -->
+  <section id="auth-gate" class="auth-gate" aria-label="Team passcode sign-in">
+    <div class="mds-modal auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark">
+          <img src="../assets/cisco-logo.svg" alt="Cisco" width="22" height="12" onerror="this.src='../assets/cisco-logo.png'">
+        </span>
+        <div>
+          <div class="auth-title">Prompt Navigator Analytics</div>
+          <div class="auth-sub">Internal Adoption Telemetry · nav.yappit.org</div>
+        </div>
+      </div>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="auth-field">
+          <label class="auth-label" for="passcode-input">Team Passcode</label>
+          <div class="passcode-wrap">
+            <span class="passcode-icon" data-icon="lock" data-size="15"></span>
+            <input
+              type="password"
+              id="passcode-input"
+              class="passcode-input"
+              placeholder="Enter team passcode"
+              autocomplete="current-password"
+              required
+            >
+            <button type="button" id="toggle-passcode-btn" class="passcode-eye" aria-label="Show passcode" title="Show passcode">
+              <span id="toggle-passcode-icon" data-icon="eye" data-size="15"></span>
+            </button>
+          </div>
+        </div>
+
+        <div id="auth-error" class="auth-error" role="alert" hidden></div>
+
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary auth-submit">
+          <span data-icon="unlock" data-size="15"></span>
+          <span id="auth-submit-label">Unlock Dashboard</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="../" class="auth-back-link">
+          <span data-icon="arrowLeft" data-size="14"></span>
+          <span>Back to Prompt Navigator</span>
+        </a>
+        <button id="auth-theme-btn" class="icon-btn icon-btn--sm" type="button" aria-label="Toggle Dark / Light Theme" title="Toggle Dark / Light Theme">
+          <span class="theme-icon-slot" data-icon="sun" data-size="15"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Main Cisco Magnetic Analytics App Shell (Revealed After Passcode Unlock) -->
+  <div id="analytics-shell" class="app-shell" hidden>
+    <!-- 60px Frosted Top Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button id="brand-home-btn" class="brand-btn" type="button" title="Go to Overview">
+          <span class="brand-mark">
+            <img src="../assets/cisco-logo.svg" alt="Cisco" width="22" height="12" onerror="this.src='../assets/cisco-logo.png'">
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">Prompt Analytics</span>
+            <span class="brand-sub">nav.yappit.org · GA4 Live</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Compact Date Range Segmented Control -->
+        <div class="range-group" role="group" aria-label="Reporting window">
+          <button type="button" class="range-btn" data-days="7" aria-pressed="false">7D</button>
+          <button type="button" class="range-btn active" data-days="28" aria-pressed="true">28D</button>
+          <button type="button" class="range-btn" data-days="90" aria-pressed="false">90D</button>
+        </div>
+
+        <button id="refresh-btn" class="icon-btn" type="button" title="Refresh live data" aria-label="Refresh live data">
+          <span id="refresh-icon" data-icon="refreshCw" data-size="15"></span>
+        </button>
+
+        <button id="print-btn" class="icon-btn desktop-only" type="button" title="Print executive summary" aria-label="Print executive summary">
+          <span data-icon="printer" data-size="15"></span>
+        </button>
+
+        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Dark / Light Theme">
+          <span class="theme-icon-slot" data-icon="sun" data-size="16"></span>
+        </button>
+
+        <a href="../" class="btn btn-secondary btn-sm desktop-only" title="Return to Cisco AI Prompt Navigator">
+          <span data-icon="arrowLeft" data-size="14"></span>
+          <span>Library</span>
+        </a>
+
+        <button id="mobile-menu-btn" class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="left-rail" aria-label="Open navigation menu">
+          <span id="mobile-menu-icon" data-icon="menu" data-size="16"></span>
+          <span id="mobile-menu-label">Menu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace Shell: Hybrid Collapsible Left Rail + Main Canvas -->
+    <div class="workspace-shell" id="workspace-shell">
+      <div class="rail-backdrop" id="rail-backdrop"></div>
+
+      <aside class="left-rail" id="left-rail" aria-label="Analytics navigation">
+        <nav class="rail-nav">
+          <div class="rail-section-label">Telemetry</div>
+
+          <button class="rail-item active" type="button" data-view="overview" id="nav-overview">
+            <span class="rail-item-icon" data-icon="activity" data-size="17"></span>
+            <span class="rail-item-label">Overview</span>
+          </button>
+
+          <button class="rail-item" type="button" data-view="prompts" id="nav-prompts">
+            <span class="rail-item-icon" data-icon="barChart" data-size="17"></span>
+            <span class="rail-item-label">Prompt Performance</span>
+            <span class="rail-item-count mono" id="nav-count-prompts">0</span>
+          </button>
+
+          <button class="rail-item" type="button" data-view="audience" id="nav-audience">
+            <span class="rail-item-icon" data-icon="globe" data-size="17"></span>
+            <span class="rail-item-label">Audience &amp; Retention</span>
+          </button>
+
+          <button class="rail-item" type="button" data-view="feedback" id="nav-feedback">
+            <span class="rail-item-icon" data-icon="messageSquare" data-size="17"></span>
+            <span class="rail-item-label">Feedback &amp; Demand</span>
+            <span class="rail-item-count mono" id="nav-count-feedback">0</span>
+          </button>
+
+          <div class="rail-divider" role="separator"></div>
+
+          <a href="../" class="rail-item rail-link-mobile">
+            <span class="rail-item-icon" data-icon="arrowLeft" data-size="17"></span>
+            <span class="rail-item-label">Prompt Library</span>
+          </a>
+        </nav>
+
+        <div class="rail-footer">
+          <button id="lock-btn" class="rail-footer-btn" type="button" title="Lock dashboard and clear session passcode">
+            <span data-icon="lock" data-size="15"></span>
+            <span class="rail-collapse-text">Lock Session</span>
+          </button>
+          <button id="rail-collapse-btn" class="rail-footer-btn rail-collapse-trigger" type="button" title="Collapse navigation rail" aria-label="Collapse navigation rail">
+            <span id="rail-collapse-icon" data-icon="panelLeftClose" data-size="16"></span>
+            <span class="rail-collapse-text">Collapse</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Analytics Canvas -->
+      <main class="main-canvas">
+        <!-- Print-Only Header -->
+        <div class="print-header">
+          <strong>Cisco AI Prompt Navigator — Adoption Report</strong>
+          <span id="print-meta" class="mono"></span>
+        </div>
+
+        <!-- View Header -->
+        <section class="view-header">
+          <div>
+            <span class="view-eyebrow" id="view-eyebrow">Adoption Overview</span>
+            <h1 class="view-title" id="view-title">Team Adoption &amp; Activity</h1>
+          </div>
+
+          <div class="sync-meta mono" id="sync-meta">
+            <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
+            <span id="sync-status-text">Loading telemetry…</span>
+          </div>
+        </section>
+
+        <!-- Error Banner (shown only on transient fetch error) -->
+        <div id="data-error-banner" class="error-banner" role="alert" hidden>
+          <span data-icon="alertCircle" data-size="16"></span>
+          <span id="data-error-text">Unable to reach GA4 telemetry endpoint.</span>
+          <button id="retry-btn" class="btn btn-secondary btn-sm" type="button">Retry</button>
+        </div>
+
+        <!-- Loading Skeleton -->
+        <div id="loading-state" class="loading-grid" aria-busy="true">
+          <div class="mds-card skeleton-card"></div>
+          <div class="mds-card skeleton-card"></div>
+          <div class="mds-card skeleton-card"></div>
+          <div class="mds-card skeleton-card"></div>
+        </div>
+
+        <!-- VIEW 1: OVERVIEW (Max 4 KPI tiles + Realtime bar + 2 ECharts blocks) -->
+        <section id="view-overview" class="view-section" hidden>
+          <!-- Live 30-Min Realtime Pulse Strip -->
+          <div class="mds-card realtime-strip" aria-label="Realtime last 30 minutes">
+            <div class="rt-badge">
+              <span class="rt-pulse" aria-hidden="true"></span>
+              <span>Live · Last 30 min</span>
+            </div>
+            <div class="rt-metrics">
+              <div class="rt-item">
+                <span class="rt-val mono" id="rt-active-users">0</span>
+                <span class="rt-lbl">Active Now</span>
+              </div>
+              <div class="rt-sep" aria-hidden="true"></div>
+              <div class="rt-item">
+                <span class="rt-val mono" id="rt-events">0</span>
+                <span class="rt-lbl">Events</span>
+              </div>
+              <div class="rt-sep" aria-hidden="true"></div>
+              <div class="rt-item">
+                <span class="rt-val mono" id="rt-opened">0</span>
+                <span class="rt-lbl">Opened</span>
+              </div>
+              <div class="rt-sep" aria-hidden="true"></div>
+              <div class="rt-item">
+                <span class="rt-val mono" id="rt-used">0</span>
+                <span class="rt-lbl">Copied / Webex</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 KPI Tiles -->
+          <div class="kpi-grid kpi-grid--4">
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-blue);">
+              <div class="kpi-top">
+                <span class="kpi-label">Visitors</span>
+                <span class="kpi-icon" data-icon="users" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-visitors">0</div>
+              <div class="kpi-foot mono" id="kpi-visitors-meta">0 sessions · 0 views</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-ai);">
+              <div class="kpi-top">
+                <span class="kpi-label">Prompts Opened</span>
+                <span class="kpi-icon" data-icon="layers" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-opened">0</div>
+              <div class="kpi-foot mono" id="kpi-opened-meta">0 customized · 0 pinned</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-green);">
+              <div class="kpi-top">
+                <span class="kpi-label">Copied &amp; Webex Uses</span>
+                <span class="kpi-icon" data-icon="send" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-used">0</div>
+              <div class="kpi-foot mono" id="kpi-used-meta">0% use rate · 0 Webex · 0 Copy</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-purple);">
+              <div class="kpi-top">
+                <span class="kpi-label">Feedback &amp; Ideas</span>
+                <span class="kpi-icon" data-icon="messageSquare" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-feedback">0</div>
+              <div class="kpi-foot mono" id="kpi-feedback-meta">0 ratings · 0 new ideas</div>
+            </article>
+          </div>
+
+          <!-- 2 Primary Visual Blocks -->
+          <div class="charts-grid charts-grid--overview">
+            <article class="mds-card panel-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Daily Activity Timeline</h2>
+                </div>
+                <span class="panel-pill mono" id="trend-window-pill">Last 28 days</span>
+              </div>
+              <div id="chart-daily-trend" class="chart-box"></div>
+            </article>
+
+            <article class="mds-card panel-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Stay vs. Quick Bounce</h2>
+                </div>
+                <span class="panel-pill mono" id="avg-dwell-pill">Avg dwell: 0s</span>
+              </div>
+              <div id="chart-dwell" class="chart-box"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 2: PROMPT PERFORMANCE (3 KPI tiles + 1 Ranked Funnel Table) -->
+        <section id="view-prompts" class="view-section" hidden>
+          <div class="kpi-grid kpi-grid--3">
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-blue);">
+              <div class="kpi-top">
+                <span class="kpi-label">Active Prompts</span>
+                <span class="kpi-icon" data-icon="barChart" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-active-prompts">0</div>
+              <div class="kpi-foot mono">Prompts with recorded interactions</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-green);">
+              <div class="kpi-top">
+                <span class="kpi-label">Open → Use Rate</span>
+                <span class="kpi-icon" data-icon="check" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-use-rate">0%</div>
+              <div class="kpi-foot mono" id="kpi-use-rate-meta">Copied or launched in Webex</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-amber);">
+              <div class="kpi-top">
+                <span class="kpi-label">Abandoned Opens</span>
+                <span class="kpi-icon" data-icon="x" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-abandoned">0</div>
+              <div class="kpi-foot mono">Closed drawer without copying</div>
+            </article>
+          </div>
+
+          <article class="mds-card panel-card panel-card--table">
+            <div class="table-toolbar">
+              <div class="search-wrap">
+                <span class="search-icon" data-icon="search" data-size="14"></span>
+                <input
+                  type="text"
+                  id="prompt-search-input"
+                  class="search-input"
+                  placeholder="Filter prompts by title..."
+                  autocomplete="off"
+                  aria-label="Filter prompts by title"
+                >
+              </div>
+              <button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button">
+                <span data-icon="download" data-size="14"></span>
+                <span>Export CSV</span>
+              </button>
+            </div>
+
+            <div class="table-scroll">
+              <table class="mds-table" id="prompt-funnel-table">
+                <thead>
+                  <tr>
+                    <th><button type="button" class="sort-btn" data-sort="title">Prompt Title</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="opened">Opened</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="customized">Edited</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="copied">Copied</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="webex">Webex</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="abandoned">Abandoned</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="feedback">Feedback</button></th>
+                    <th class="num"><button type="button" class="sort-btn active" data-sort="useRatePct">Use Rate</button></th>
+                  </tr>
+                </thead>
+                <tbody id="prompt-funnel-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 3: AUDIENCE & RETENTION (3 KPI tiles + 2 Visual Blocks) -->
+        <section id="view-audience" class="view-section" hidden>
+          <div class="kpi-grid kpi-grid--3">
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-blue);">
+              <div class="kpi-top">
+                <span class="kpi-label">Countries Reached</span>
+                <span class="kpi-icon" data-icon="globe" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-countries-count">0</div>
+              <div class="kpi-foot mono" id="kpi-top-country">Top: —</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-ai);">
+              <div class="kpi-top">
+                <span class="kpi-label">Primary Device</span>
+                <span class="kpi-icon" data-icon="monitor" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-primary-device">—</div>
+              <div class="kpi-foot mono" id="kpi-device-split">Desktop · Mobile · Tablet</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-green);">
+              <div class="kpi-top">
+                <span class="kpi-label">Engaged Exits</span>
+                <span class="kpi-icon" data-icon="clock" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-engaged-exits">0</div>
+              <div class="kpi-foot mono" id="kpi-dwell-meta">0 passive bounces · Avg 0s</div>
+            </article>
+          </div>
+
+          <div class="charts-grid charts-grid--even">
+            <article class="mds-card panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Visitors by Country</h2>
+                <span class="panel-pill mono">Cloudflare Edge Geo</span>
+              </div>
+              <div id="chart-countries" class="chart-box"></div>
+            </article>
+
+            <article class="mds-card panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Devices &amp; Role Interest</h2>
+                <span class="panel-pill mono" id="roles-count-pill">0 roles</span>
+              </div>
+              <div id="chart-devices" class="chart-box chart-box--compact"></div>
+              <div class="role-bars" id="role-bars-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 4: FEEDBACK & DEMAND (3 Sentiment KPI tiles + 2 Visual Blocks) -->
+        <section id="view-feedback" class="view-section" hidden>
+          <div class="kpi-grid kpi-grid--3">
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-green);">
+              <div class="kpi-top">
+                <span class="kpi-label">Worked Great</span>
+                <span class="kpi-icon" data-icon="thumbsUp" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-sent-great">0</div>
+              <div class="kpi-foot mono">Positive prompt ratings</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-amber);">
+              <div class="kpi-top">
+                <span class="kpi-label">Needs Tweak</span>
+                <span class="kpi-icon" data-icon="wrench" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-sent-tweak">0</div>
+              <div class="kpi-foot mono">Refinement requests</div>
+            </article>
+
+            <article class="mds-card mds-card--bar kpi-card" style="--mds-card-bar: var(--mds-bar-red);">
+              <div class="kpi-top">
+                <span class="kpi-label">Broken / Outdated</span>
+                <span class="kpi-icon" data-icon="flag" data-size="16"></span>
+              </div>
+              <div class="kpi-number mono" id="kpi-sent-broken">0</div>
+              <div class="kpi-foot mono" id="kpi-ideas-meta">0 new prompt ideas</div>
+            </article>
+          </div>
+
+          <div class="charts-grid charts-grid--even">
+            <article class="mds-card panel-card panel-card--table">
+              <div class="panel-head panel-head--pad">
+                <h2 class="panel-title">Prompt Feedback &amp; New Ideas</h2>
+                <span class="panel-pill mono" id="ideas-pill">0 ideas</span>
+              </div>
+              <div class="table-scroll">
+                <table class="mds-table">
+                  <thead>
+                    <tr>
+                      <th>Prompt</th>
+                      <th class="num">Great</th>
+                      <th class="num">Tweak</th>
+                      <th class="num">Broken</th>
+                      <th class="num">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="feedback-tbody"></tbody>
+                </table>
+              </div>
+              <div id="suggestions-wrap" class="suggestions-block" hidden>
+                <div class="suggestions-heading">Submitted Prompt Ideas</div>
+                <ul id="suggestions-list" class="suggestions-list"></ul>
+              </div>
+            </article>
+
+            <article class="mds-card panel-card panel-card--table">
+              <div class="panel-head panel-head--pad">
+                <h2 class="panel-title">Top Search Queries</h2>
+                <span class="panel-pill mono" id="searches-pill">0 terms</span>
+              </div>
+              <div class="table-scroll">
+                <table class="mds-table">
+                  <thead>
+                    <tr>
+                      <th>Search Term</th>
+                      <th class="num">Searches</th>
+                    </tr>
+                  </thead>
+                  <tbody id="searches-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Local Offline ECharts (zero CDN dependencies) -->
+  <script src="vendor/echarts.min.js?v=20261128d"></script>
+  <script type="module" src="js/analytics-app.js?v=20261128d"></script>
+</body>
+</html>
