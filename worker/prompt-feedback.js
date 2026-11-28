@@ -5,9 +5,7 @@
  */
 
 const ALLOWED_ORIGINS = new Set([
-  'https://nav.yappit.org',
-  'https://yappit.org',
-  'https://skipper42.github.io'
+  'https://nav.yappit.org'
 ]);
 
 const SENTIMENT_LABELS = {

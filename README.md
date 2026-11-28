@@ -2,7 +2,7 @@
 
 A zero-build, print-safe **Atlas Design System** web portal for Cisco **MyAgent** (`circuitpulse@webex.bot`) AI workflows.
 
-Live at **`https://nav.yappit.org/`** (`https://git2.yappit.org/` and `https://yappit.org/cisco-prompt-library/` 301-redirect here).
+Live at **`https://nav.yappit.org/`**.
 
 ## Key Capabilities
 
