@@ -3,10 +3,11 @@
  * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
-import { store } from './prompts-store.js?v=20261127d';
-import { feedbackDialog } from './feedback.js?v=20261127d';
-import { icon } from './icons.js?v=20261127d';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127d';
+import { store } from './prompts-store.js?v=20261128a';
+import { feedbackDialog } from './feedback.js?v=20261128a';
+import { icon } from './icons.js?v=20261128a';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128a';
+import { trackPromptEvent } from './analytics.js?v=20261128a';
 
 class PromptBuilder {
   constructor() {
@@ -52,6 +53,7 @@ class PromptBuilder {
       if (!this.currentPrompt) return;
       const pinned = store.togglePin(this.currentPrompt.id);
       this._syncPinButton(pinned);
+      trackPromptEvent('prompt_pin', this.currentPrompt, pinned ? 'drawer_pin' : 'drawer_unpin');
       showToast(pinned ? 'Prompt pinned to favorites.' : 'Prompt unpinned.', 'info', 2000);
     });
 
@@ -147,6 +149,7 @@ class PromptBuilder {
     if (!this.dialogEl.open) {
       this.dialogEl.showModal();
     }
+    trackPromptEvent('prompt_open', prompt, 'drawer');
 
     const firstInput = container.querySelector('input, textarea');
     if (firstInput) requestAnimationFrame(() => firstInput.focus());
@@ -198,12 +201,14 @@ class PromptBuilder {
 
   async handleCopy() {
     const ok = await copyToClipboard(this.getGeneratedPromptText(false));
+    if (ok && this.currentPrompt) trackPromptEvent('prompt_copy', this.currentPrompt, 'drawer');
     showToast(ok ? 'Prompt copied to clipboard.' : 'Failed to copy to clipboard.', ok ? 'success' : 'error');
   }
 
   async handleCopyAndOpenWebex() {
     if (!this.currentPrompt) return;
     await copyToClipboard(this.getGeneratedPromptText(false));
+    trackPromptEvent('prompt_webex_launch', this.currentPrompt, 'drawer');
     const bot = getBotMeta();
     openWebexBot();
     showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);

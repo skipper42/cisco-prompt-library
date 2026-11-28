@@ -3,8 +3,9 @@
  * Posts JSON to the same-origin Cloudflare Worker (/api/feedback -> Webex Space).
  */
 
-import { store } from './prompts-store.js?v=20261127d';
-import { getBotMeta, showToast } from './webex.js?v=20261127d';
+import { store } from './prompts-store.js?v=20261128a';
+import { getBotMeta, showToast } from './webex.js?v=20261128a';
+import { trackFeedback } from './analytics.js?v=20261128a';
 
 const FEEDBACK_ENDPOINT =
   window.location.hostname === 'nav.yappit.org'
@@ -209,6 +210,11 @@ class FeedbackDialog {
         throw new Error(body.error || `Request failed (${res.status})`);
       }
 
+      if (this.mode === 'suggestion') {
+        trackFeedback('suggestion', { role: payload.role });
+      } else {
+        trackFeedback('feedback', this.activePrompt, this.sentiment);
+      }
       this.close();
       showToast(
         this.mode === 'suggestion'

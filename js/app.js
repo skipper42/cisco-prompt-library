@@ -4,12 +4,13 @@
  * Filters popover, native <dialog> Builder drawer & Webex Feedback pipeline.
  */
 
-import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261127d';
-import { promptBuilder } from './prompt-builder.js?v=20261127d';
-import { feedbackDialog } from './feedback.js?v=20261127d';
-import { libraryManager } from './editor.js?v=20261127d';
-import { hydrateIcons, icon } from './icons.js?v=20261127d';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261127d';
+import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128a';
+import { promptBuilder } from './prompt-builder.js?v=20261128a';
+import { feedbackDialog } from './feedback.js?v=20261128a';
+import { libraryManager } from './editor.js?v=20261128a';
+import { hydrateIcons, icon } from './icons.js?v=20261128a';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128a';
+import { trackPromptEvent, trackRoleTab, trackSearch, trackViewChange } from './analytics.js?v=20261128a';
 
 const VIEW_META = {
   spotlight: {
@@ -109,8 +110,9 @@ class App {
       link.addEventListener('click', (e) => {
         e.preventDefault();
         const view = link.getAttribute('data-view');
+        const sourceUi = link.closest('#mobile-nav-panel') ? 'mobile_menu' : 'topbar';
         this.setMobileMenuOpen(false);
-        this.navigateTo(view);
+        this.navigateTo(view, sourceUi);
       });
     });
 
@@ -157,7 +159,7 @@ class App {
     }
   }
 
-  navigateTo(view) {
+  navigateTo(view, sourceUi = 'topbar') {
     this.activeView = view;
     this.selectedCategory = 'all';
     this.selectedConnectors.clear();
@@ -166,6 +168,7 @@ class App {
     if (window.location.hash !== `#${view}`) {
       history.replaceState(null, '', `#${view}`);
     }
+    trackViewChange(view, sourceUi);
     this.render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -180,6 +183,7 @@ class App {
     searchInput?.addEventListener('input', (e) => {
       this.searchTerm = e.target.value.toLowerCase().trim();
       clearBtn?.classList.toggle('visible', Boolean(this.searchTerm));
+      trackSearch(this.searchTerm);
       this.render();
     });
 
@@ -382,6 +386,7 @@ class App {
         this.selectedRole = tab.getAttribute('data-role');
         this.selectedCategory = 'all';
         this.selectedConnectors.clear();
+        trackRoleTab(this.selectedRole);
         this.render();
       });
 
@@ -572,6 +577,7 @@ class App {
       card.querySelector('.pin-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         const pinned = store.togglePin(prompt.id);
+        trackPromptEvent('prompt_pin', prompt, pinned ? 'card_pin' : 'card_unpin');
         showToast(pinned ? 'Pinned to favorites.' : 'Removed from pinned.', 'info', 1800);
       });
 
@@ -583,12 +589,14 @@ class App {
       card.querySelector('.quick-copy-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         const ok = await copyToClipboard(prompt.template);
+        if (ok) trackPromptEvent('prompt_copy', prompt, 'card');
         showToast(ok ? 'Prompt copied to clipboard.' : 'Copy failed.', ok ? 'success' : 'error');
       });
 
       card.querySelector('.quick-webex-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         await copyToClipboard(prompt.template);
+        trackPromptEvent('prompt_webex_launch', prompt, 'card');
         openWebexBot();
         const bot = getBotMeta();
         showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
