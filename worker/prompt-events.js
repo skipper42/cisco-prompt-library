@@ -1,7 +1,12 @@
 /**
- * Cloudflare Worker: First-Party Zero-PII Analytics Proxy -> GA4 Measurement Protocol
- * Route: https://nav.yappit.org/api/e
+ * Cloudflare Worker: First-Party Zero-PII Telemetry Proxy
+ * Dual-writes every validated interaction in parallel to:
+ *   1. Cloudflare D1 (TELEMETRY_DB) -> 0-second live dashboard analytics
+ *   2. GA4 Measurement Protocol (G-TYGPY7VR7K) -> long-term GA4 & Looker Studio
+ *
+ * Route: https://nav.yappit.org/api/e*
  * Encrypted Worker Secret required: GA4_API_SECRET (never committed to git)
+ * D1 Binding: TELEMETRY_DB (prompt-nav-telemetry, $0 Free tier)
  */
 
 const GA4_MEASUREMENT_ID = 'G-TYGPY7VR7K';
@@ -76,6 +81,60 @@ function cleanStr(val, maxLen = 100) {
   return trimmed;
 }
 
+async function writeToD1(db, clientId, events, visitorCountry, deviceType) {
+  if (!db || events.length === 0) return;
+  const nowMs = Date.now();
+  const day = new Date(nowMs).toISOString().slice(0, 10);
+
+  const stmt = db.prepare(`
+    INSERT INTO prompt_events (
+      ts, day, client_id, session_id, event_name,
+      prompt_id, prompt_title, prompt_role, prompt_category,
+      source_ui, feedback_sentiment, was_customized,
+      dwell_bucket, dwell_seconds, search_term,
+      visitor_country, device_type
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const batch = events.map(ev => {
+    const p = ev.params || {};
+    return stmt.bind(
+      nowMs,
+      day,
+      clientId,
+      String(p.session_id || ''),
+      ev.name,
+      p.prompt_id || '',
+      p.prompt_title || '',
+      p.prompt_role || '',
+      p.prompt_category || '',
+      p.source_ui || '',
+      p.feedback_sentiment || '',
+      p.was_customized || '',
+      p.dwell_bucket || '',
+      Number(p.dwell_seconds) || 0,
+      p.search_term || '',
+      visitorCountry,
+      deviceType
+    );
+  });
+
+  await db.batch(batch);
+}
+
+async function forwardToGa4(apiSecret, clientId, events) {
+  if (!apiSecret || events.length === 0) return;
+  const mpUrl = `https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(GA4_MEASUREMENT_ID)}&api_secret=${encodeURIComponent(apiSecret)}`;
+  await fetch(mpUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client_id: clientId,
+      events
+    })
+  });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -90,13 +149,6 @@ export default {
 
     if (origin && origin !== ALLOWED_ORIGIN) {
       return new Response(null, { status: 403, headers: corsHeaders(origin) });
-    }
-
-    if (!env.GA4_API_SECRET) {
-      return new Response(JSON.stringify({ ok: false, error: 'Missing secret' }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders(origin) }
-      });
     }
 
     let body;
@@ -143,20 +195,11 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
-    const mpUrl = `https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(GA4_MEASUREMENT_ID)}&api_secret=${encodeURIComponent(env.GA4_API_SECRET)}`;
-
-    try {
-      await fetch(mpUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          client_id: clientId,
-          events
-        })
-      });
-    } catch {
-      return new Response(null, { status: 502, headers: corsHeaders(origin) });
-    }
+    // Write to D1 (0-second instant analytics) and GA4 MP (long-term + Looker Studio) in parallel
+    await Promise.allSettled([
+      writeToD1(env.TELEMETRY_DB, clientId, events, visitorCountry, deviceType),
+      forwardToGa4(env.GA4_API_SECRET, clientId, events)
+    ]);
 
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }

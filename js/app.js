@@ -4,13 +4,13 @@
  * Frosted Filters Popover, Native <dialog> Builder & Feedback, and 100% Intact GA4 Telemetry.
  */
 
-import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128c';
-import { promptBuilder } from './prompt-builder.js?v=20261128c';
-import { feedbackDialog } from './feedback.js?v=20261128c';
-import { libraryManager } from './editor.js?v=20261128c';
-import { hydrateIcons, icon } from './icons.js?v=20261128c';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128c';
-import { initAnalytics, trackFilterApply, trackPromptEvent, trackRoleTab, trackSearch, trackThemeToggle, trackViewChange } from './analytics.js?v=20261128c';
+import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128e';
+import { promptBuilder } from './prompt-builder.js?v=20261128e';
+import { feedbackDialog } from './feedback.js?v=20261128e';
+import { libraryManager } from './editor.js?v=20261128e';
+import { hydrateIcons, icon } from './icons.js?v=20261128e';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128e';
+import { initAnalytics, trackFilterApply, trackPromptEvent, trackRoleTab, trackSearch, trackThemeToggle, trackViewChange } from './app-signals.js?v=20261128e';
 
 const VIEW_META = {
   spotlight: {

@@ -2,10 +2,10 @@
  * Cisco AI Prompt Navigator — Dedicated Library Manager View & Native <dialog> Editor
  */
 
-import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128c';
-import { icon } from './icons.js?v=20261128c';
-import { escapeHtml, showToast } from './webex.js?v=20261128c';
-import { trackPromptEvent } from './analytics.js?v=20261128c';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128e';
+import { icon } from './icons.js?v=20261128e';
+import { escapeHtml, showToast } from './webex.js?v=20261128e';
+import { trackPromptEvent } from './app-signals.js?v=20261128e';
 
 class LibraryManager {
   constructor() {

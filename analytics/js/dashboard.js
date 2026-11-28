@@ -3,7 +3,7 @@
  * Consumes passcode-gated https://nav.yappit.org/api/stats (GA4 Property 566098578)
  */
 
-import { icon, hydrateIcons } from './analytics-icons.js?v=20261128d';
+import { icon, hydrateIcons } from './ui-icons.js?v=20261128e';
 
 const API_BASE = '/api/stats';
 const THEME_KEY = 'magnetic-prompt-nav-theme';
@@ -192,7 +192,8 @@ async function fetchStats(forceRefresh = false, fromAuthSubmit = false) {
 
     const updated = new Date(payload.generatedAt || Date.now());
     const hhmm = updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setSyncStatus(`Synced ${hhmm} · ${payload.days}D window`);
+    const modeLabel = payload.source === "d1_live" ? "Instant" : "GA4";
+    setSyncStatus(`${modeLabel} · Synced ${hhmm} · ${payload.days}D`);
 
     const printMeta = $('print-meta');
     if (printMeta) {
