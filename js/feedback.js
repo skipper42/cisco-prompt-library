@@ -3,9 +3,9 @@
  * Posts JSON to the same-origin Cloudflare Worker (/api/feedback -> Webex Space).
  */
 
-import { store } from './prompts-store.js?v=20261128a';
-import { getBotMeta, showToast } from './webex.js?v=20261128a';
-import { trackFeedback } from './analytics.js?v=20261128a';
+import { store } from './prompts-store.js?v=20261128b';
+import { getBotMeta, showToast } from './webex.js?v=20261128b';
+import { trackFeedback, trackFeedbackOpen } from './analytics.js?v=20261128b';
 
 const FEEDBACK_ENDPOINT =
   window.location.hostname === 'nav.yappit.org'
@@ -52,12 +52,13 @@ class FeedbackDialog {
     document.getElementById('feedback-form')?.addEventListener('submit', (e) => this.handleSubmit(e));
   }
 
-  openForPrompt(prompt, triggerEl = null) {
+  openForPrompt(prompt, triggerEl = null, sourceUi = 'card') {
     if (!this.dialogEl || !prompt) return;
     this.mode = 'feedback';
     this.activePrompt = prompt;
     this.sentiment = 'needs_tweak';
     this.triggerEl = triggerEl;
+    trackFeedbackOpen('feedback', prompt, sourceUi);
 
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
     const setHidden = (id, hidden) => { const el = document.getElementById(id); if (el) el.hidden = hidden; };
@@ -93,11 +94,12 @@ class FeedbackDialog {
     if (commentEl) requestAnimationFrame(() => commentEl.focus());
   }
 
-  openSuggestion(triggerEl = null) {
+  openSuggestion(triggerEl = null, sourceUi = 'topbar') {
     if (!this.dialogEl) return;
     this.mode = 'suggestion';
     this.activePrompt = null;
     this.triggerEl = triggerEl;
+    trackFeedbackOpen('suggestion', null, sourceUi);
 
     document.getElementById('feedback-eyebrow').textContent = 'Team Prompt Backlog';
     document.getElementById('feedback-modal-title').textContent = 'Suggest a New Prompt';
@@ -211,7 +213,7 @@ class FeedbackDialog {
       }
 
       if (this.mode === 'suggestion') {
-        trackFeedback('suggestion', { role: payload.role });
+        trackFeedback('suggestion', { title: payload.title, role: payload.role });
       } else {
         trackFeedback('feedback', this.activePrompt, this.sentiment);
       }

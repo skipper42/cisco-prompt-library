@@ -4,13 +4,13 @@
  * Filters popover, native <dialog> Builder drawer & Webex Feedback pipeline.
  */
 
-import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128a';
-import { promptBuilder } from './prompt-builder.js?v=20261128a';
-import { feedbackDialog } from './feedback.js?v=20261128a';
-import { libraryManager } from './editor.js?v=20261128a';
-import { hydrateIcons, icon } from './icons.js?v=20261128a';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128a';
-import { trackPromptEvent, trackRoleTab, trackSearch, trackViewChange } from './analytics.js?v=20261128a';
+import { ROLE_SHORT_LABELS, STORAGE_KEY_THEME, store } from './prompts-store.js?v=20261128b';
+import { promptBuilder } from './prompt-builder.js?v=20261128b';
+import { feedbackDialog } from './feedback.js?v=20261128b';
+import { libraryManager } from './editor.js?v=20261128b';
+import { hydrateIcons, icon } from './icons.js?v=20261128b';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128b';
+import { initAnalytics, trackFilterApply, trackPromptEvent, trackRoleTab, trackSearch, trackThemeToggle, trackViewChange } from './analytics.js?v=20261128b';
 
 const VIEW_META = {
   spotlight: {
@@ -47,6 +47,7 @@ class App {
   async init() {
     hydrateIcons(document);
     this.setupThemeSync();
+    initAnalytics();
 
     promptBuilder.init();
     feedbackDialog.init();
@@ -84,6 +85,7 @@ class App {
       const next = store.getTheme() === 'dark' ? 'light' : 'dark';
       store.setTheme(next);
       this.updateThemeToggleUI(next);
+      trackThemeToggle(next);
     });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -117,12 +119,12 @@ class App {
     });
 
     document.getElementById('suggest-prompt-btn')?.addEventListener('click', (e) => {
-      feedbackDialog.openSuggestion(e.currentTarget);
+      feedbackDialog.openSuggestion(e.currentTarget, 'topbar');
     });
 
     document.getElementById('mobile-suggest-btn')?.addEventListener('click', (e) => {
       this.setMobileMenuOpen(false);
-      feedbackDialog.openSuggestion(document.getElementById('mobile-menu-btn') || e.currentTarget);
+      feedbackDialog.openSuggestion(document.getElementById('mobile-menu-btn') || e.currentTarget, 'mobile_menu');
     });
 
     document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
@@ -216,6 +218,7 @@ class App {
 
     document.getElementById('category-filter-select')?.addEventListener('change', (e) => {
       this.selectedCategory = e.target.value;
+      if (this.selectedCategory !== 'all') trackFilterApply('category_filter', this.selectedCategory);
       this.render();
     });
 
@@ -484,8 +487,12 @@ class App {
     connGrid.querySelectorAll('.facet-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         const name = chip.getAttribute('data-connector');
-        if (this.selectedConnectors.has(name)) this.selectedConnectors.delete(name);
-        else this.selectedConnectors.add(name);
+        if (this.selectedConnectors.has(name)) {
+          this.selectedConnectors.delete(name);
+        } else {
+          this.selectedConnectors.add(name);
+          trackFilterApply('connector_filter', name);
+        }
         this.render();
       });
     });
@@ -589,14 +596,14 @@ class App {
       card.querySelector('.quick-copy-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         const ok = await copyToClipboard(prompt.template);
-        if (ok) trackPromptEvent('prompt_copy', prompt, 'card');
+        if (ok) trackPromptEvent('prompt_copy', prompt, 'card', { was_customized: 'no' });
         showToast(ok ? 'Prompt copied to clipboard.' : 'Copy failed.', ok ? 'success' : 'error');
       });
 
       card.querySelector('.quick-webex-btn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         await copyToClipboard(prompt.template);
-        trackPromptEvent('prompt_webex_launch', prompt, 'card');
+        trackPromptEvent('prompt_webex_launch', prompt, 'card', { was_customized: 'no' });
         openWebexBot();
         const bot = getBotMeta();
         showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
@@ -604,7 +611,7 @@ class App {
 
       card.querySelector('.quick-feedback-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        feedbackDialog.openForPrompt(prompt, e.currentTarget);
+        feedbackDialog.openForPrompt(prompt, e.currentTarget, 'card');
       });
     });
   }

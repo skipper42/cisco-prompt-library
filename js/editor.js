@@ -2,9 +2,10 @@
  * Cisco AI Prompt Navigator — Dedicated Library Manager View & Native <dialog> Editor
  */
 
-import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128a';
-import { icon } from './icons.js?v=20261128a';
-import { escapeHtml, showToast } from './webex.js?v=20261128a';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128b';
+import { icon } from './icons.js?v=20261128b';
+import { escapeHtml, showToast } from './webex.js?v=20261128b';
+import { trackPromptEvent } from './analytics.js?v=20261128b';
 
 class LibraryManager {
   constructor() {
@@ -114,8 +115,10 @@ class LibraryManager {
     tbody.querySelectorAll('.delete-prompt-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
+        const target = store.getPromptById(id);
         if (confirm('Delete this prompt from your browser library?')) {
           store.deletePrompt(id);
+          if (target) trackPromptEvent('prompt_delete', target, 'library');
           showToast('Prompt deleted.', 'info');
         }
       });
@@ -194,7 +197,7 @@ class LibraryManager {
       return;
     }
 
-    store.savePrompt({
+    const saved = store.savePrompt({
       id: this.editingPromptId || undefined,
       title,
       role,
@@ -208,6 +211,7 @@ class LibraryManager {
       is_ae_top10
     });
 
+    trackPromptEvent(this.editingPromptId ? 'prompt_edit' : 'prompt_create', saved, 'library');
     showToast(this.editingPromptId ? 'Prompt updated.' : 'Prompt added to library.', 'success');
     this.closeEditModal();
   }

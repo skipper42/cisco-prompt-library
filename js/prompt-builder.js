@@ -3,11 +3,11 @@
  * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
-import { store } from './prompts-store.js?v=20261128a';
-import { feedbackDialog } from './feedback.js?v=20261128a';
-import { icon } from './icons.js?v=20261128a';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128a';
-import { trackPromptEvent } from './analytics.js?v=20261128a';
+import { store } from './prompts-store.js?v=20261128b';
+import { feedbackDialog } from './feedback.js?v=20261128b';
+import { icon } from './icons.js?v=20261128b';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128b';
+import { getDwellBucket, trackPromptEvent } from './analytics.js?v=20261128b';
 
 class PromptBuilder {
   constructor() {
@@ -15,6 +15,9 @@ class PromptBuilder {
     this.currentPrompt = null;
     this.fieldValues = {};
     this.triggerEl = null;
+    this.wasCustomized = false;
+    this.actionOutcome = 'abandoned'; // 'abandoned' | 'copied' | 'webex'
+    this.openedAtMs = 0;
   }
 
   init() {
@@ -36,8 +39,16 @@ class PromptBuilder {
       }
     });
 
-    // Focus restoration on close (Esc, Close button, or backdrop)
+    // Focus restoration + drawer outcome telemetry on close (copied vs webex vs abandoned)
     this.dialogEl.addEventListener('close', () => {
+      if (this.currentPrompt) {
+        const secs = Math.max(1, Math.round((Date.now() - this.openedAtMs) / 1000));
+        trackPromptEvent('prompt_drawer_close', this.currentPrompt, this.actionOutcome, {
+          was_customized: this.wasCustomized ? 'yes' : 'no',
+          dwell_seconds: secs,
+          dwell_bucket: getDwellBucket(secs)
+        });
+      }
       const trigger = this.triggerEl;
       this.triggerEl = null;
       this.currentPrompt = null;
@@ -60,7 +71,7 @@ class PromptBuilder {
     const openFeedback = (e) => {
       if (!this.currentPrompt) return;
       const promptRef = this.currentPrompt;
-      feedbackDialog.openForPrompt(promptRef, e.currentTarget);
+      feedbackDialog.openForPrompt(promptRef, e.currentTarget, 'drawer');
     };
 
     document.getElementById('builder-feedback-btn')?.addEventListener('click', openFeedback);
@@ -72,6 +83,9 @@ class PromptBuilder {
     this.currentPrompt = prompt;
     this.fieldValues = {};
     this.triggerEl = triggerEl;
+    this.wasCustomized = false;
+    this.actionOutcome = 'abandoned';
+    this.openedAtMs = Date.now();
 
     const bot = getBotMeta();
     document.getElementById('builder-title').textContent = prompt.title;
@@ -140,6 +154,10 @@ class PromptBuilder {
       container.querySelectorAll('[data-var]').forEach(input => {
         input.addEventListener('input', (e) => {
           this.fieldValues[e.target.getAttribute('data-var')] = e.target.value;
+          if (!this.wasCustomized) {
+            this.wasCustomized = true;
+            trackPromptEvent('prompt_customize', this.currentPrompt, 'drawer', { was_customized: 'yes' });
+          }
           this.updateLivePreview();
         });
       });
@@ -201,14 +219,22 @@ class PromptBuilder {
 
   async handleCopy() {
     const ok = await copyToClipboard(this.getGeneratedPromptText(false));
-    if (ok && this.currentPrompt) trackPromptEvent('prompt_copy', this.currentPrompt, 'drawer');
+    if (ok && this.currentPrompt) {
+      if (this.actionOutcome === 'abandoned') this.actionOutcome = 'copied';
+      trackPromptEvent('prompt_copy', this.currentPrompt, 'drawer', {
+        was_customized: this.wasCustomized ? 'yes' : 'no'
+      });
+    }
     showToast(ok ? 'Prompt copied to clipboard.' : 'Failed to copy to clipboard.', ok ? 'success' : 'error');
   }
 
   async handleCopyAndOpenWebex() {
     if (!this.currentPrompt) return;
     await copyToClipboard(this.getGeneratedPromptText(false));
-    trackPromptEvent('prompt_webex_launch', this.currentPrompt, 'drawer');
+    this.actionOutcome = 'webex';
+    trackPromptEvent('prompt_webex_launch', this.currentPrompt, 'drawer', {
+      was_customized: this.wasCustomized ? 'yes' : 'no'
+    });
     const bot = getBotMeta();
     openWebexBot();
     showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
