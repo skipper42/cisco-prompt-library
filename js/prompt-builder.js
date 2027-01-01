@@ -1,13 +1,13 @@
 /**
- * Cisco AI Prompt Navigator — Native <dialog> Slide-Over Prompt Builder Drawer
+ * Cisco AI Prompt Navigator — Grafana Saga <dialog> Slide-Over Prompt Builder Drawer
  * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
-import { store } from './prompts-store.js?v=20261128e';
-import { feedbackDialog } from './feedback.js?v=20261128e';
-import { icon } from './icons.js?v=20261128e';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20261128e';
-import { getDwellBucket, trackPromptEvent } from './app-signals.js?v=20261128e';
+import { store } from './prompts-store.js?v=20270101a';
+import { feedbackDialog } from './feedback.js?v=20270101a';
+import { icon } from './icons.js?v=20270101a';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20270101a';
+import { getDwellBucket, trackPromptEvent } from './app-signals.js?v=20270101a';
 
 class PromptBuilder {
   constructor() {
@@ -16,7 +16,7 @@ class PromptBuilder {
     this.fieldValues = {};
     this.triggerEl = null;
     this.wasCustomized = false;
-    this.actionOutcome = 'abandoned'; // 'abandoned' | 'copied' | 'webex'
+    this.actionOutcome = 'abandoned_without_copy'; // 'abandoned_without_copy' | 'copied' | 'webex'
     this.openedAtMs = 0;
   }
 
@@ -25,19 +25,6 @@ class PromptBuilder {
     if (!this.dialogEl) return;
 
     document.getElementById('close-builder-btn')?.addEventListener('click', () => this.close());
-
-    // Backdrop click dismissal (native <dialog> outer click)
-    this.dialogEl.addEventListener('click', (e) => {
-      if (e.target === this.dialogEl) {
-        const rect = this.dialogEl.getBoundingClientRect();
-        const outside =
-          e.clientX < rect.left ||
-          e.clientX > rect.right ||
-          e.clientY < rect.top ||
-          e.clientY > rect.bottom;
-        if (outside) this.close();
-      }
-    });
 
     // Focus restoration + drawer outcome telemetry on close (copied vs webex vs abandoned)
     this.dialogEl.addEventListener('close', () => {
@@ -84,7 +71,7 @@ class PromptBuilder {
     this.fieldValues = {};
     this.triggerEl = triggerEl;
     this.wasCustomized = false;
-    this.actionOutcome = 'abandoned';
+    this.actionOutcome = 'abandoned_without_copy';
     this.openedAtMs = Date.now();
 
     const bot = getBotMeta();
@@ -101,7 +88,6 @@ class PromptBuilder {
     document.getElementById('builder-bot-email').textContent = bot.email;
     this._syncPinButton(store.isPinned(prompt.id));
 
-    // Extract placeholders and merge configured field metadata
     const templateVars = this._extractVariables(prompt.template);
     const fieldsMap = new Map();
     if (Array.isArray(prompt.fields)) {
@@ -127,7 +113,7 @@ class PromptBuilder {
     container.innerHTML = '';
 
     if (fields.length === 0) {
-      container.innerHTML = `<p style="font-size:13.5px;color:var(--mds-text-muted);">No variables required — copy this prompt directly or open Webex to paste it.</p>`;
+      container.innerHTML = `<p style="font-size:13.5px;color:var(--gf-text-muted);margin:0;">No variables required. Copy this prompt directly or open Webex to paste it.</p>`;
     } else {
       fields.forEach((field, idx) => {
         const group = document.createElement('div');
@@ -138,13 +124,13 @@ class PromptBuilder {
           /notes|question|threat|context|details|summary|email|agenda|body/i.test(field.name);
 
         const controlHtml = isLong
-          ? `<textarea id="${inputId}" class="form-textarea" data-var="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder || '')}" rows="3">${escapeHtml(this.fieldValues[field.name])}</textarea>`
-          : `<input id="${inputId}" type="text" class="form-input" data-var="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder || '')}" value="${escapeHtml(this.fieldValues[field.name])}">`;
+          ? `<textarea id="${inputId}" class="gf-input form-textarea" data-var="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder || '')}" rows="3">${escapeHtml(this.fieldValues[field.name])}</textarea>`
+          : `<input id="${inputId}" type="text" class="gf-input" data-var="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder || '')}" value="${escapeHtml(this.fieldValues[field.name])}">`;
 
         group.innerHTML = `
           <label class="form-label" for="${inputId}">
             <span>${escapeHtml(field.label)}</span>
-            <span class="form-var-code mono">{${escapeHtml(field.name)}}</span>
+            <span class="form-var-code gf-mono">{${escapeHtml(field.name)}}</span>
           </label>
           ${controlHtml}
         `;
@@ -183,7 +169,7 @@ class PromptBuilder {
     pinBtn.classList.toggle('pinned', pinned);
     pinBtn.title = pinned ? 'Unpin prompt' : 'Pin prompt';
     pinBtn.setAttribute('aria-pressed', String(pinned));
-    pinBtn.innerHTML = icon('star', 17, '', pinned ? 'currentColor' : 'none');
+    pinBtn.innerHTML = icon('star', 16, '', pinned ? 'currentColor' : 'none');
   }
 
   getGeneratedPromptText(asHtml = false) {
@@ -220,7 +206,7 @@ class PromptBuilder {
   async handleCopy() {
     const ok = await copyToClipboard(this.getGeneratedPromptText(false));
     if (ok && this.currentPrompt) {
-      if (this.actionOutcome === 'abandoned') this.actionOutcome = 'copied';
+      if (this.actionOutcome === 'abandoned_without_copy') this.actionOutcome = 'copied';
       trackPromptEvent('prompt_copy', this.currentPrompt, 'drawer', {
         was_customized: this.wasCustomized ? 'yes' : 'no'
       });
@@ -237,7 +223,7 @@ class PromptBuilder {
     });
     const bot = getBotMeta();
     openWebexBot();
-    showToast(`Copied! Opening Webex (${bot.name}) — press Paste`, 'success', 3800);
+    showToast(`Copied! Opening Webex (${bot.name}), press Paste.`, 'success', 3800);
   }
 
   _extractVariables(template) {

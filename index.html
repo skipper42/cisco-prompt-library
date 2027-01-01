@@ -3,522 +3,550 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#181b1f">
   <title>Cisco AI Prompt Navigator</title>
   <meta name="description" content="Curated prompt library for Cisco MyAgent (circuitpulse@webex.bot).">
 
-  <!-- Synchronous anti-FOUC dual-theme bootstrapper (OneCD Dark default, remembers choice) -->
+  <!-- Synchronous anti-FOUC Grafana Saga theme bootstrapper (Saga Dark default) -->
   <script>
     try {
-      var k = 'magnetic-prompt-nav-theme';
-      var t = localStorage.getItem(k);
+      var t = localStorage.getItem('gf-theme');
       if (t !== 'light' && t !== 'dark') t = 'dark';
-      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.dataset.theme = t;
       document.documentElement.classList.toggle('dark', t === 'dark');
-      document.documentElement.classList.toggle('light', t === 'light');
       document.documentElement.style.colorScheme = t;
     } catch (e) {
-      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.dataset.theme = 'dark';
+      document.documentElement.classList.add('dark');
     }
   </script>
 
-  <!-- Progressive Inter, Plus Jakarta Sans & Roboto Mono typography -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-
-  <!-- Cisco Magnetic / OneCD Dual-Theme Foundation & App Styles -->
-  <link rel="stylesheet" href="styles/magnetic-onecd-theme.css?v=20261128e">
-  <link rel="stylesheet" href="styles/app.css?v=20261128e">
-
-  <!-- Custom Curly Brackets SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261128e">
+  <!-- 100% Offline Grafana 12.4 Saga Theme + App Extensions -->
+  <link rel="stylesheet" href="styles/grafana-theme.css?v=20270101a">
+  <link rel="stylesheet" href="styles/app.css?v=20270101a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20270101a">
 </head>
-<body class="mds-canvas">
-  <!-- 3-Layer Cisco OneCD Top-Left Atmospheric Glow -->
-  <div class="mds-glow-layer" aria-hidden="true"></div>
+<body>
+  <a class="gf-skip-link" href="#mainCanvas">Skip to main content</a>
 
-  <div class="app-shell">
-    <!-- 1. 60px Frosted Top Header -->
-    <header class="topbar" id="topbar">
-      <div class="topbar-left">
-        <button id="brand-home-btn" class="brand-btn" type="button" title="Go to AE Spotlight">
-          <span class="brand-mark">
-            <img src="assets/cisco-logo.svg" alt="Cisco" width="22" height="12" onerror="this.src='assets/cisco-logo.png'">
-          </span>
-          <span class="brand-text">
-            <span class="brand-title">Prompt Navigator</span>
-            <span class="brand-sub">MyAgent · Cisco AI</span>
-          </span>
-        </button>
-      </div>
+  <div class="gf-shell" data-megamenu="docked" data-kiosk="false">
+    <div class="gf-megamenu-backdrop" aria-hidden="true"></div>
 
-      <!-- Single Global Search Pill (Desktop) -->
-      <div class="topbar-search" role="search">
-        <span class="search-icon" data-icon="search" data-size="15"></span>
-        <input
-          type="text"
-          id="global-search-input"
-          class="search-input"
-          placeholder="Search prompts, roles, connectors, or tags..."
-          autocomplete="off"
-          aria-label="Search prompts"
-        >
-        <button id="clear-search-btn" class="search-clear-btn" type="button" title="Clear search" aria-label="Clear search">
-          <span data-icon="x" data-size="13"></span>
-        </button>
-        <span class="search-kbd mono" aria-hidden="true">⌘K</span>
-      </div>
-
-      <div class="topbar-actions">
-        <button id="suggest-prompt-btn" class="btn btn-ai-accent topbar-suggest-btn" type="button" title="Suggest a new prompt to the team via Webex">
-          <span class="btn-ai-icon" data-icon="lightbulb" data-size="15"></span>
-          <span>Suggest Prompt</span>
-        </button>
-
-        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Dark / Light Theme">
-          <span id="theme-icon" data-icon="sun" data-size="16"></span>
-        </button>
-
-        <button id="mobile-menu-btn" class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="left-rail" aria-label="Open navigation menu">
-          <span id="mobile-menu-icon" data-icon="menu" data-size="16"></span>
-          <span id="mobile-menu-label">Menu</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- 2. Workspace Shell: Hybrid Collapsible Left Rail + Main Canvas -->
-    <div class="workspace-shell" id="workspace-shell">
-      <div class="rail-backdrop" id="rail-backdrop"></div>
-
-      <aside class="left-rail" id="left-rail" aria-label="Primary navigation">
-        <nav class="rail-nav">
-          <div class="rail-section-label">Workspace</div>
-
-          <button class="rail-item active" type="button" data-nav="spotlight" id="nav-spotlight">
-            <span class="rail-item-icon" data-icon="briefcase" data-size="17"></span>
-            <span class="rail-item-label">AE Spotlight</span>
-            <span class="rail-item-count" id="count-spotlight">0</span>
+    <!-- 1. Dockable 300px Grafana Saga Left MegaMenu -->
+    <aside class="gf-megamenu" aria-label="Primary navigation">
+      <div class="gf-megamenu-header">
+        <a class="gf-brand" href="#spotlight" data-nav="spotlight" id="brand-home-link">
+          <span class="gf-brand-mark" aria-hidden="true">PN</span>
+          <span>Prompt Navigator</span>
+        </a>
+        <div class="nav-header-actions">
+          <button type="button" class="gf-icon-btn gf-dock-btn" data-gf-dock-toggle title="Dock or undock menu" aria-label="Dock or undock menu">
+            <span data-icon="panelLeftClose" data-size="16"></span>
           </button>
-
-          <button class="rail-item" type="button" data-nav="catalog" id="nav-catalog" aria-expanded="true">
-            <span class="rail-item-icon" data-icon="layers" data-size="17"></span>
-            <span class="rail-item-label">Catalog</span>
-            <span class="rail-item-count" id="count-all">0</span>
-            <span class="rail-chevron" data-icon="chevronDown" data-size="14"></span>
-          </button>
-
-          <!-- Inline Nested Role Accordion (expanded rail & mobile drawer) -->
-          <div class="mds-rail-subnav" id="rail-catalog-subnav" role="group" aria-label="Cisco Roles"></div>
-
-          <button class="rail-item" type="button" data-nav="pinned" id="nav-pinned">
-            <span class="rail-item-icon" data-icon="star" data-size="17"></span>
-            <span class="rail-item-label">Pinned</span>
-            <span class="rail-item-count" id="count-pinned">0</span>
-          </button>
-
-          <div class="rail-divider" role="separator"></div>
-          <div class="rail-section-label">Manage</div>
-
-          <button class="rail-item" type="button" data-nav="library" id="nav-library">
-            <span class="rail-item-icon" data-icon="database" data-size="17"></span>
-            <span class="rail-item-label">Library</span>
-            <span class="rail-item-count" id="count-library">0</span>
-          </button>
-
-          <button id="mobile-suggest-btn" class="btn btn-ai-accent rail-mobile-suggest" type="button">
-            <span class="btn-ai-icon" data-icon="lightbulb" data-size="15"></span>
-            <span>Suggest a New Prompt</span>
-          </button>
-        </nav>
-
-        <div class="rail-footer">
-          <button id="rail-collapse-btn" class="rail-collapse-btn" type="button" title="Collapse navigation rail" aria-label="Collapse navigation rail">
-            <span class="rail-collapse-text">Collapse Rail</span>
-            <span id="rail-collapse-icon" data-icon="panelLeftClose" data-size="16"></span>
+          <button type="button" class="gf-icon-btn gf-megamenu-close" data-gf-menu-close title="Close menu" aria-label="Close menu">
+            <span data-icon="x" data-size="16"></span>
           </button>
         </div>
-      </aside>
+      </div>
 
-      <!-- Collapsed Rail Floating SCC Flyout Menu -->
-      <div class="mds-rail-flyout" id="rail-catalog-flyout" role="menu" aria-label="Catalog roles">
-        <div class="flyout-title">Prompt Catalog</div>
-        <div class="flyout-list" id="rail-flyout-list"></div>
+      <nav class="gf-megamenu-scroll" aria-label="Workspace views">
+        <ul class="gf-nav-list">
+          <!-- Bookmarks Section -->
+          <li>
+            <div class="gf-nav-row">
+              <div class="gf-nav-link-wrap">
+                <span class="gf-nav-link nav-group-title">
+                  <span data-icon="star" data-size="16"></span>
+                  <span>Bookmarks</span>
+                </span>
+              </div>
+              <button type="button" class="gf-nav-expand" data-gf-nav-expand aria-controls="navBookmarksList" aria-expanded="true" aria-label="Toggle bookmarks">
+                <span data-icon="chevronDown" data-size="14"></span>
+              </button>
+            </div>
+            <ul id="navBookmarksList" class="gf-nav-children" data-gf-bookmarks-list></ul>
+          </li>
+
+          <!-- AE Spotlight -->
+          <li>
+            <div class="gf-nav-row">
+              <div class="gf-nav-link-wrap is-active" id="nav-wrap-spotlight">
+                <a class="gf-nav-link" href="#spotlight" data-nav="spotlight" id="nav-spotlight" aria-current="page">
+                  <span data-icon="briefcase" data-size="16"></span>
+                  <span>AE spotlight</span>
+                  <span class="gf-nav-badge" id="count-spotlight">0</span>
+                </a>
+                <button type="button" class="gf-nav-pin" data-gf-pin-url="#spotlight" data-gf-pin-label="AE spotlight" aria-label="Bookmark AE spotlight">
+                  <span data-icon="star" data-size="13"></span>
+                </button>
+              </div>
+            </div>
+          </li>
+
+          <!-- Prompt Catalog + Role Tree -->
+          <li>
+            <div class="gf-nav-row">
+              <div class="gf-nav-link-wrap" id="nav-wrap-catalog">
+                <a class="gf-nav-link" href="#catalog" data-nav="catalog" id="nav-catalog">
+                  <span data-icon="layers" data-size="16"></span>
+                  <span>Prompt catalog</span>
+                  <span class="gf-nav-badge" id="count-all">0</span>
+                </a>
+                <button type="button" class="gf-nav-pin" data-gf-pin-url="#catalog" data-gf-pin-label="Prompt catalog" aria-label="Bookmark Prompt catalog">
+                  <span data-icon="star" data-size="13"></span>
+                </button>
+              </div>
+              <button type="button" class="gf-nav-expand" data-gf-nav-expand aria-controls="navCatalogRoles" aria-expanded="true" aria-label="Toggle Cisco roles">
+                <span data-icon="chevronDown" data-size="14"></span>
+              </button>
+            </div>
+            <ul id="navCatalogRoles" class="gf-nav-children"></ul>
+          </li>
+
+          <!-- Pinned -->
+          <li>
+            <div class="gf-nav-row">
+              <div class="gf-nav-link-wrap" id="nav-wrap-pinned">
+                <a class="gf-nav-link" href="#pinned" data-nav="pinned" id="nav-pinned">
+                  <span data-icon="star" data-size="16"></span>
+                  <span>Pinned prompts</span>
+                  <span class="gf-nav-badge" id="count-pinned">0</span>
+                </a>
+                <button type="button" class="gf-nav-pin" data-gf-pin-url="#pinned" data-gf-pin-label="Pinned prompts" aria-label="Bookmark Pinned prompts">
+                  <span data-icon="star" data-size="13"></span>
+                </button>
+              </div>
+            </div>
+          </li>
+
+          <!-- Library Manager -->
+          <li>
+            <div class="gf-nav-row">
+              <div class="gf-nav-link-wrap" id="nav-wrap-library">
+                <a class="gf-nav-link" href="#library" data-nav="library" id="nav-library">
+                  <span data-icon="database" data-size="16"></span>
+                  <span>Library manager</span>
+                  <span class="gf-nav-badge" id="count-library">0</span>
+                </a>
+                <button type="button" class="gf-nav-pin" data-gf-pin-url="#library" data-gf-pin-label="Library manager" aria-label="Bookmark Library manager">
+                  <span data-icon="star" data-size="13"></span>
+                </button>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="gf-megamenu-footer">
+        <button id="rail-suggest-btn" class="gf-btn gf-btn--primary rail-suggest-btn" type="button">
+          <span data-icon="lightbulb" data-size="15"></span>
+          <span>Suggest new prompt</span>
+        </button>
+        <div class="rail-bot-status">
+          <span class="gf-status-dot" aria-hidden="true"></span>
+          <span class="gf-mono">MyAgent · circuitpulse@webex.bot</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 2. Main Grafana Saga Page Frame -->
+    <div class="gf-page">
+      <!-- Two-Level 48px SingleTopBar -->
+      <div class="gf-topbar-wrap">
+        <header class="gf-topbar">
+          <div class="gf-topbar-left">
+            <div class="gf-topbar-brand-cluster">
+              <button type="button" class="gf-icon-btn" data-gf-menu-open aria-label="Open navigation menu">
+                <span data-icon="menu" data-size="16"></span>
+              </button>
+              <a class="gf-brand-mark" href="#spotlight" data-nav="spotlight" aria-label="Prompt Navigator home">PN</a>
+            </div>
+
+            <nav aria-label="Breadcrumbs">
+              <ol class="gf-breadcrumbs">
+                <li><a href="#spotlight" data-nav="spotlight">Prompt Navigator</a></li>
+                <li aria-hidden="true">›</li>
+                <li><span id="breadcrumb-current" aria-current="page">AE spotlight</span></li>
+              </ol>
+            </nav>
+          </div>
+
+          <div class="gf-topbar-right">
+            <button type="button" class="gf-cmd-trigger" data-gf-cmd-open aria-label="Search prompts and commands">
+              <span class="gf-cmd-trigger-label">
+                <span data-icon="search" data-size="14"></span>
+                <span class="gf-cmd-trigger-text">Search prompts...</span>
+              </span>
+              <kbd aria-hidden="true">Ctrl+K</kbd>
+            </button>
+
+            <button id="suggest-prompt-btn" class="gf-btn gf-btn--primary topbar-suggest-btn" type="button" title="Suggest a new prompt to the team via Webex">
+              <span data-icon="lightbulb" data-size="15"></span>
+              <span>Suggest prompt</span>
+            </button>
+
+            <button type="button" class="gf-icon-btn desktop-only" data-gf-kiosk-toggle title="Toggle kiosk mode (d k)" aria-label="Toggle kiosk mode">
+              <span data-icon="eye" data-size="16"></span>
+            </button>
+
+            <button type="button" id="shortcuts-btn" class="gf-icon-btn desktop-only" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+              <span data-icon="info" data-size="16"></span>
+            </button>
+
+            <button type="button" id="theme-toggle-btn" class="gf-icon-btn gf-theme-toggle" title="Toggle light or dark theme" aria-label="Toggle light or dark theme">
+              <span id="theme-icon" data-icon="sun" data-size="16"></span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Row 2: Connected $variable pills + Single-row mobile scroll -->
+        <div class="gf-subbar" id="catalog-subbar">
+          <div class="gf-subbar-left">
+            <div class="subbar-search-wrap">
+              <span class="subbar-search-icon" data-icon="search" data-size="14"></span>
+              <input
+                type="search"
+                id="global-search-input"
+                class="gf-input subbar-search-input"
+                placeholder="Filter prompts, tags..."
+                autocomplete="off"
+                aria-label="Filter prompts"
+              >
+            </div>
+
+            <div class="gf-var-pill" id="var-pill-category">
+              <label class="gf-var-label" for="category-filter-select">$category</label>
+              <select id="category-filter-select" class="gf-var-select" aria-label="Filter by category">
+                <option value="all">All</option>
+              </select>
+              <button type="button" id="clear-category-btn" class="gf-var-clear" title="Clear category filter" aria-label="Clear category filter" hidden>×</button>
+            </div>
+
+            <div class="gf-var-pill" id="var-pill-connector">
+              <label class="gf-var-label" for="connector-filter-select">$connector</label>
+              <select id="connector-filter-select" class="gf-var-select" aria-label="Filter by connector">
+                <option value="all">All</option>
+              </select>
+              <button type="button" id="clear-connector-btn" class="gf-var-clear" title="Clear connector filter" aria-label="Clear connector filter" hidden>×</button>
+            </div>
+
+            <button id="toolbar-reset-btn" class="gf-btn gf-btn--ghost" type="button" hidden>
+              <span data-icon="rotateCcw" data-size="14"></span>
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <div class="gf-subbar-right">
+            <span class="subbar-metrics" aria-label="Prompt counts">
+              <strong id="kpi-showing">0</strong> of <span id="kpi-total">0</span> prompts · <span id="kpi-pinned">0</span> pinned
+            </span>
+          </div>
+        </div>
       </div>
 
       <!-- 3. Main Content Canvas -->
-      <main class="main-canvas">
-        <!-- View Header + Compact Glass KPI Strip -->
-        <section class="view-header">
-          <div>
-            <span class="view-eyebrow" id="page-eyebrow">Account Executive Focus</span>
-            <h1 class="view-title" id="view-title">Account Executive Spotlight</h1>
-            <p class="view-subtitle" id="view-subtitle" hidden></p>
+      <main id="mainCanvas" class="gf-canvas">
+        <div class="gf-page-title-row">
+          <h1 id="view-title">Account executive spotlight</h1>
+
+          <div class="gf-segmented" role="group" aria-label="Workspace view">
+            <button type="button" data-nav="spotlight" aria-pressed="true">Spotlight</button>
+            <button type="button" data-nav="catalog" aria-pressed="false">Catalog</button>
+            <button type="button" data-nav="pinned" aria-pressed="false">Pinned</button>
+            <button type="button" data-nav="library" aria-pressed="false">Library</button>
           </div>
+        </div>
 
-          <div class="mds-card kpi-strip" aria-label="Catalog metrics">
-            <div class="kpi-item">
-              <span class="kpi-label">Showing</span>
-              <span class="kpi-value mono" id="kpi-showing">0</span>
-            </div>
-            <div class="kpi-sep" aria-hidden="true"></div>
-            <div class="kpi-item">
-              <span class="kpi-label">Curated</span>
-              <span class="kpi-value mono" id="kpi-total">0</span>
-            </div>
-            <div class="kpi-sep" aria-hidden="true"></div>
-            <div class="kpi-item">
-              <span class="kpi-label">Pinned</span>
-              <span class="kpi-value mono" id="kpi-pinned">0</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Catalog / AE Spotlight / Pinned View -->
-        <section id="view-catalog">
-          <div class="toolbar">
-            <!-- Mobile-only search mirror (stays in sync with global search) -->
-            <div class="mobile-search-wrap" role="search">
-              <span class="search-icon" data-icon="search" data-size="15"></span>
-              <input
-                type="text"
-                id="mobile-search-input"
-                class="search-input"
-                style="padding-right:34px;"
-                placeholder="Search prompts, connectors..."
-                autocomplete="off"
-                aria-label="Search prompts"
-              >
-              <button id="mobile-clear-search-btn" class="search-clear-btn" type="button" title="Clear search" aria-label="Clear search">
-                <span data-icon="x" data-size="13"></span>
-              </button>
-            </div>
-
-            <div class="toolbar-group" style="margin-left:auto;">
-              <div class="filters-anchor">
-                <button id="filters-popover-btn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="filters-popover">
-                  <span data-icon="filter" data-size="14"></span>
-                  <span>Filters</span>
-                  <span class="filter-badge" id="filters-active-badge"></span>
-                </button>
-
-                <div id="filters-popover" class="mds-popover filters-popover" role="dialog" aria-label="Refine prompt filters">
-                  <div class="popover-head">
-                    <span class="popover-title">Refine Catalog</span>
-                    <button id="popover-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
-                  </div>
-
-                  <div class="popover-section">
-                    <label class="popover-label" for="category-filter-select">Category</label>
-                    <select id="category-filter-select" class="form-select">
-                      <option value="all">All Categories</option>
-                    </select>
-                  </div>
-
-                  <div class="popover-section">
-                    <span class="popover-label">Connectors &amp; Tools</span>
-                    <div id="connector-filter-grid" class="connector-grid"></div>
-                  </div>
-                </div>
-              </div>
-
-              <button id="toolbar-reset-btn" class="btn btn-ghost btn-sm" type="button" hidden>
-                <span data-icon="rotateCcw" data-size="13"></span>
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="active-filters-bar" id="active-filters-bar"></div>
+        <!-- Catalog / Spotlight / Pinned Grid View -->
+        <section id="view-catalog" aria-label="Prompt directory">
           <div class="prompts-grid" id="prompts-grid"></div>
         </section>
 
-        <!-- Dedicated Library Manager View -->
-        <section id="view-library" hidden>
-          <div class="toolbar">
-            <div class="toolbar-group">
-              <button id="db-add-new-btn" class="btn btn-primary btn-sm" type="button">
-                <span data-icon="plus" data-size="14"></span>
-                <span>Add Prompt</span>
-              </button>
-              <button id="db-export-btn" class="btn btn-secondary btn-sm" type="button">
-                <span data-icon="download" data-size="14"></span>
-                <span>Export JSON</span>
-              </button>
-              <button id="db-import-btn" class="btn btn-secondary btn-sm" type="button">
-                <span data-icon="upload" data-size="14"></span>
-                <span>Import JSON</span>
-              </button>
-              <input type="file" id="db-import-file" accept=".json" hidden>
-            </div>
+        <!-- Library Manager View (Flat PanelChrome + Sortable Table) -->
+        <section id="view-library" hidden aria-label="Prompt library manager">
+          <article class="gf-panel">
+            <header class="gf-panel-header library-panel-header">
+              <h2 class="gf-panel-title">Browser prompt library</h2>
+              <div class="library-toolbar-actions">
+                <button id="db-add-new-btn" class="gf-btn gf-btn--primary" type="button">
+                  <span data-icon="plus" data-size="14"></span>
+                  <span>Add prompt</span>
+                </button>
+                <button id="db-export-btn" class="gf-btn" type="button">
+                  <span data-icon="download" data-size="14"></span>
+                  <span>Export JSON</span>
+                </button>
+                <button id="db-import-btn" class="gf-btn" type="button">
+                  <span data-icon="upload" data-size="14"></span>
+                  <span>Import JSON</span>
+                </button>
+                <input type="file" id="db-import-file" accept=".json" hidden>
+                <button id="db-reset-btn" class="gf-btn gf-btn--danger" type="button" title="Restore factory curated prompts">
+                  <span data-icon="rotateCcw" data-size="14"></span>
+                  <span>Reset defaults</span>
+                </button>
+              </div>
+            </header>
 
-            <div class="toolbar-group">
-              <button id="db-reset-btn" class="btn btn-danger-ghost btn-sm" type="button" title="Restore factory curated prompts">
-                <span data-icon="rotateCcw" data-size="14"></span>
-                <span>Reset Defaults</span>
-              </button>
+            <div class="gf-panel-body gf-panel-body--flush">
+              <div class="gf-table-wrap">
+                <table class="gf-table" data-gf-sortable>
+                  <thead>
+                    <tr>
+                      <th><button type="button" class="gf-th-sort">Prompt</button></th>
+                      <th><button type="button" class="gf-th-sort">Role</button></th>
+                      <th>Connectors</th>
+                      <th class="col-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="db-table-body"></tbody>
+                </table>
+              </div>
             </div>
-          </div>
-
-          <div class="mds-card table-card">
-            <div class="table-scroll">
-              <table class="mds-table">
-                <thead>
-                  <tr>
-                    <th>Prompt</th>
-                    <th>Role</th>
-                    <th>Connectors</th>
-                    <th style="text-align:right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="db-table-body"></tbody>
-              </table>
-            </div>
-          </div>
+          </article>
         </section>
       </main>
     </div>
+
+    <!-- 4. Ctrl+K Command Palette -->
+    <dialog id="cmdDialog" class="gf-cmd-dialog" aria-label="Command palette">
+      <div class="gf-dialog-header">
+        <input type="search" class="gf-input cmd-search-input" placeholder="Search 53 prompts, switch view, or run action..." aria-label="Search prompts and commands">
+      </div>
+      <div class="gf-dialog-body" data-gf-cmd-results></div>
+    </dialog>
+
+    <!-- 5. Slide-Over Prompt Builder Drawer -->
+    <dialog id="prompt-builder-drawer" class="gf-drawer gf-drawer--wide" aria-labelledby="builder-title">
+      <div class="gf-dialog-header">
+        <div class="drawer-title-stack">
+          <div class="drawer-meta-row">
+            <span id="builder-bot-badge" class="bot-pill"><span class="bot-dot"></span>MyAgent</span>
+            <span id="builder-bot-email" class="gf-mono drawer-bot-email">circuitpulse@webex.bot</span>
+          </div>
+          <h2 id="builder-title">Customize prompt</h2>
+        </div>
+
+        <div class="drawer-head-controls">
+          <button id="builder-pin-btn" class="gf-icon-btn pin-btn" type="button" title="Pin prompt" aria-label="Pin prompt">
+            <span data-icon="star" data-size="16"></span>
+          </button>
+          <button id="builder-feedback-btn" class="gf-icon-btn" type="button" title="Send feedback on this prompt" aria-label="Send feedback on this prompt">
+            <span data-icon="messageSquare" data-size="16"></span>
+          </button>
+          <button id="close-builder-btn" class="gf-icon-btn" type="button" title="Close (Esc)" aria-label="Close prompt builder" autofocus>
+            <span data-icon="x" data-size="16"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="gf-dialog-body builder-body">
+        <p id="builder-desc" class="builder-desc"></p>
+
+        <section class="builder-section">
+          <div class="builder-section-head">
+            <span class="builder-section-title">Input parameters</span>
+          </div>
+          <div id="builder-fields-container" class="builder-fields"></div>
+        </section>
+
+        <section class="builder-section">
+          <div class="builder-section-head">
+            <span class="builder-section-title">Live prompt preview</span>
+            <span class="builder-hint gf-mono">Highlighted = filled · Dashed = placeholder</span>
+          </div>
+          <div id="builder-preview-text" class="gf-code-box builder-preview gf-mono"></div>
+        </section>
+      </div>
+
+      <div class="gf-dialog-footer builder-footer">
+        <button id="builder-footer-feedback-btn" class="gf-btn gf-btn--ghost" type="button">
+          <span data-icon="messageSquare" data-size="14"></span>
+          <span>Feedback</span>
+        </button>
+
+        <div class="builder-footer-actions">
+          <button id="builder-copy-btn" class="gf-btn" type="button">
+            <span data-icon="copy" data-size="14"></span>
+            <span>Copy prompt</span>
+          </button>
+          <button id="builder-copy-webex-btn" class="gf-btn gf-btn--primary" type="button">
+            <span data-icon="send" data-size="14"></span>
+            <span>Copy &amp; open Webex</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 6. Webex Feedback & Prompt Suggestion Drawer -->
+    <dialog id="feedback-dialog" class="gf-drawer" aria-labelledby="feedback-modal-title">
+      <div class="gf-dialog-header">
+        <div class="drawer-title-stack">
+          <span class="drawer-meta-label" id="feedback-eyebrow">Webex team feedback</span>
+          <h2 id="feedback-modal-title">Share feedback on prompt</h2>
+        </div>
+        <button id="close-feedback-btn" class="gf-icon-btn" type="button" aria-label="Close feedback dialog">
+          <span data-icon="x" data-size="16"></span>
+        </button>
+      </div>
+
+      <form id="feedback-form" class="drawer-form">
+        <div class="gf-dialog-body form-stack">
+          <input type="text" id="feedback-honeypot" name="website" tabindex="-1" autocomplete="off" class="sr-honeypot" aria-hidden="true">
+
+          <div id="feedback-prompt-context" class="feedback-context">
+            <div>
+              <div class="feedback-context-title" id="feedback-context-title"></div>
+              <div class="feedback-context-meta" id="feedback-context-meta"></div>
+            </div>
+            <span id="feedback-context-bot" class="bot-pill"><span class="bot-dot"></span>MyAgent</span>
+          </div>
+
+          <div id="feedback-sentiment-wrap" class="form-group">
+            <span class="form-label">How did this prompt perform?</span>
+            <div class="sentiment-group" role="group" aria-label="Feedback rating">
+              <button type="button" class="gf-btn sentiment-btn" data-sentiment="worked_great" aria-pressed="false">
+                <span data-icon="thumbsUp" data-size="14"></span>
+                <span>Worked great</span>
+              </button>
+              <button type="button" class="gf-btn sentiment-btn" data-sentiment="needs_tweak" aria-pressed="true">
+                <span data-icon="wrench" data-size="14"></span>
+                <span>Needs tweak</span>
+              </button>
+              <button type="button" class="gf-btn sentiment-btn" data-sentiment="broken" aria-pressed="false">
+                <span data-icon="flag" data-size="14"></span>
+                <span>Broken or outdated</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="suggestion-fields-wrap" class="form-stack" hidden>
+            <div class="form-group">
+              <label class="form-label" for="suggest-title">Proposed prompt title</label>
+              <input type="text" id="suggest-title" class="gf-input" placeholder="e.g. Executive QBR slide outline">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="suggest-role">Target role</label>
+              <select id="suggest-role" class="gf-input">
+                <option value="Account Executive Spotlight">Account Executive Spotlight</option>
+                <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
+                <option value="Sales & Renewals">Sales &amp; Renewals</option>
+                <option value="People Leaders & HR">People Leaders &amp; HR</option>
+                <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
+                <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="feedback-comment" id="feedback-comment-label">Comments or suggested refinement</label>
+            <textarea id="feedback-comment" class="gf-input form-textarea" rows="4" placeholder="What worked well, what was missing, or how should we improve this prompt?"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="feedback-sender">
+              <span>Your name or Cisco email</span>
+              <span class="form-var-code">Optional</span>
+            </label>
+            <input type="text" id="feedback-sender" class="gf-input" placeholder="e.g. jdoe@cisco.com">
+          </div>
+
+          <div id="feedback-status" class="gf-alert gf-alert--err" role="alert" hidden></div>
+        </div>
+
+        <div class="gf-dialog-footer">
+          <button id="cancel-feedback-btn" class="gf-btn" type="button">Cancel</button>
+          <button id="submit-feedback-btn" type="submit" class="gf-btn gf-btn--primary">
+            <span data-icon="send" data-size="14"></span>
+            <span id="submit-feedback-label">Send to Webex</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 7. Add / Edit Prompt Drawer -->
+    <dialog id="edit-prompt-modal" class="gf-drawer" aria-labelledby="edit-modal-title">
+      <div class="gf-dialog-header">
+        <div class="drawer-title-stack">
+          <span class="drawer-meta-label">Local library</span>
+          <h2 id="edit-modal-title">Add prompt</h2>
+        </div>
+        <button id="close-edit-prompt-btn" class="gf-icon-btn" type="button" aria-label="Close modal">
+          <span data-icon="x" data-size="16"></span>
+        </button>
+      </div>
+
+      <form id="edit-prompt-form" class="drawer-form">
+        <div class="gf-dialog-body form-stack">
+          <div class="form-group">
+            <label class="form-label" for="edit-prompt-title">Prompt title</label>
+            <input type="text" id="edit-prompt-title" class="gf-input" required placeholder="e.g. Account 360 executive brief">
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="edit-prompt-role">Role</label>
+              <select id="edit-prompt-role" class="gf-input">
+                <option value="Account Executive Spotlight">Account Executive Spotlight</option>
+                <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
+                <option value="Sales & Renewals">Sales &amp; Renewals</option>
+                <option value="People Leaders & HR">People Leaders &amp; HR</option>
+                <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
+                <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="edit-prompt-category">Category</label>
+              <input type="text" id="edit-prompt-category" class="gf-input" placeholder="e.g. Deals & Commercials">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="edit-prompt-connectors">Connectors (comma-separated)</label>
+            <input type="text" id="edit-prompt-connectors" class="gf-input" placeholder="Outlook, Webex, Salesforce">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="edit-prompt-desc">Description</label>
+            <input type="text" id="edit-prompt-desc" class="gf-input" placeholder="Concise summary of what this prompt delivers">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="edit-prompt-template">
+              <span>Prompt template</span>
+              <span class="form-var-code gf-mono">Use {variable_name} placeholders</span>
+            </label>
+            <textarea id="edit-prompt-template" class="gf-input form-textarea gf-mono" rows="5" required placeholder="Prepare an executive brief for {customer_name} covering {timeframe}..."></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="edit-prompt-tags">Tags (comma-separated)</label>
+              <input type="text" id="edit-prompt-tags" class="gf-input" placeholder="sales, renewals, cisco-ready">
+            </div>
+
+            <div class="form-group form-checkbox-align">
+              <label class="checkbox-row">
+                <input type="checkbox" id="edit-prompt-ae">
+                <span>Include in AE spotlight</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="gf-dialog-footer">
+          <button id="cancel-edit-prompt-btn" class="gf-btn" type="button">Cancel</button>
+          <button type="submit" class="gf-btn gf-btn--primary">
+            <span data-icon="check" data-size="14"></span>
+            <span>Save prompt</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
-  <!-- 4. Native <dialog> blur(60px) Slide-Over Prompt Builder Drawer -->
-  <dialog id="prompt-builder-drawer" class="mds-drawer builder-dialog" aria-labelledby="builder-title">
-    <div class="drawer-header">
-      <div style="min-width:0;">
-        <div class="drawer-meta">
-          <span id="builder-bot-badge" class="bot-pill"><span class="bot-dot"></span>MyAgent</span>
-          <span id="builder-bot-email" class="drawer-bot-email mono">circuitpulse@webex.bot</span>
-        </div>
-        <h2 id="builder-title" class="drawer-title">Customize Prompt</h2>
-      </div>
-
-      <div class="drawer-head-controls">
-        <button id="builder-pin-btn" class="pin-btn" type="button" title="Pin prompt" aria-label="Pin prompt">
-          <span data-icon="star" data-size="17"></span>
-        </button>
-        <button id="builder-feedback-btn" class="btn btn-ghost btn-icon" type="button" title="Send feedback on this prompt" aria-label="Send feedback on this prompt">
-          <span data-icon="messageSquare" data-size="16"></span>
-        </button>
-        <button id="close-builder-btn" class="btn btn-ghost btn-icon" type="button" title="Close (Esc)" aria-label="Close prompt builder" autofocus>
-          <span data-icon="x" data-size="18"></span>
-        </button>
-      </div>
-    </div>
-
-    <div class="drawer-body">
-      <p id="builder-desc" class="drawer-desc"></p>
-
-      <div>
-        <div class="section-heading">
-          <span class="section-label">
-            <span data-icon="sliders" data-size="13"></span>
-            Input Parameters
-          </span>
-        </div>
-        <div id="builder-fields-container"></div>
-      </div>
-
-      <div>
-        <div class="section-heading">
-          <span class="section-label">
-            <span data-icon="eye" data-size="13"></span>
-            Live Prompt Preview
-          </span>
-          <span class="section-hint mono">Amber = filled · Dashed = empty</span>
-        </div>
-        <div id="builder-preview-text" class="preview-box mono"></div>
-      </div>
-    </div>
-
-    <div class="drawer-footer">
-      <button id="builder-footer-feedback-btn" class="btn btn-ghost btn-sm" type="button">
-        <span data-icon="messageSquare" data-size="14"></span>
-        <span>Feedback</span>
-      </button>
-
-      <div class="drawer-footer-actions">
-        <button id="builder-copy-btn" class="btn btn-secondary" type="button">
-          <span data-icon="copy" data-size="14"></span>
-          <span>Copy Prompt</span>
-        </button>
-        <button id="builder-copy-webex-btn" class="btn btn-primary" type="button">
-          <span data-icon="send" data-size="14"></span>
-          <span>Copy &amp; Open Webex</span>
-        </button>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- 5. Native <dialog> blur(60px) Webex Feedback & Prompt Suggestion Modal -->
-  <dialog id="feedback-dialog" class="mds-modal modal-dialog" aria-labelledby="feedback-modal-title">
-    <div class="modal-header">
-      <div>
-        <span class="modal-eyebrow" id="feedback-eyebrow">Webex Team Feedback</span>
-        <h2 id="feedback-modal-title" class="modal-title">Share Feedback on Prompt</h2>
-      </div>
-      <button id="close-feedback-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Close feedback dialog">
-        <span data-icon="x" data-size="17"></span>
-      </button>
-    </div>
-
-    <form id="feedback-form" style="display:flex;flex-direction:column;min-height:0;flex:1;">
-      <div class="modal-body">
-        <input type="text" id="feedback-honeypot" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;" aria-hidden="true">
-
-        <div id="feedback-prompt-context" class="feedback-context">
-          <div>
-            <div class="feedback-context-title" id="feedback-context-title"></div>
-            <div style="font-size:12px;color:var(--mds-text-muted);" id="feedback-context-meta"></div>
-          </div>
-          <span id="feedback-context-bot" class="bot-pill"><span class="bot-dot"></span>MyAgent</span>
-        </div>
-
-        <div id="feedback-sentiment-wrap" class="form-group">
-          <span class="form-label">How did this prompt perform?</span>
-          <div class="sentiment-group" role="group" aria-label="Feedback rating">
-            <button type="button" class="sentiment-btn" data-sentiment="worked_great" aria-pressed="false">
-              <span data-icon="thumbsUp" data-size="14"></span>
-              <span>Worked great</span>
-            </button>
-            <button type="button" class="sentiment-btn" data-sentiment="needs_tweak" aria-pressed="true">
-              <span data-icon="wrench" data-size="14"></span>
-              <span>Needs tweak</span>
-            </button>
-            <button type="button" class="sentiment-btn" data-sentiment="broken" aria-pressed="false">
-              <span data-icon="flag" data-size="14"></span>
-              <span>Broken / Outdated</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="suggestion-fields-wrap" hidden>
-          <div class="form-group">
-            <label class="form-label" for="suggest-title">Proposed Prompt Title</label>
-            <input type="text" id="suggest-title" class="form-input" placeholder="e.g. Executive QBR Slide Outline">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="suggest-role">Target Role</label>
-            <select id="suggest-role" class="form-select">
-              <option value="Account Executive Spotlight">Account Executive Spotlight</option>
-              <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
-              <option value="Sales & Renewals">Sales &amp; Renewals</option>
-              <option value="People Leaders & HR">People Leaders &amp; HR</option>
-              <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
-              <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="feedback-comment" id="feedback-comment-label">Comments or Suggested Refinement</label>
-          <textarea id="feedback-comment" class="form-textarea" rows="4" placeholder="What worked well, what was missing, or how should we improve this prompt?"></textarea>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="feedback-sender">
-            <span>Your Name or Cisco Email</span>
-            <span class="form-var-code">Optional</span>
-          </label>
-          <input type="text" id="feedback-sender" class="form-input" placeholder="e.g. jdoe@cisco.com">
-        </div>
-
-        <div id="feedback-status" class="form-status form-status--error" hidden></div>
-      </div>
-
-      <div class="modal-footer">
-        <button id="cancel-feedback-btn" class="btn btn-secondary" type="button">Cancel</button>
-        <button id="submit-feedback-btn" type="submit" class="btn btn-primary">
-          <span data-icon="send" data-size="14"></span>
-          <span id="submit-feedback-label">Send to Webex</span>
-        </button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- 6. Native <dialog> blur(60px) Add / Edit Prompt Modal -->
-  <dialog id="edit-prompt-modal" class="mds-modal modal-dialog" aria-labelledby="edit-modal-title">
-    <div class="modal-header">
-      <div>
-        <span class="modal-eyebrow">Local Library</span>
-        <h2 id="edit-modal-title" class="modal-title">Add Prompt</h2>
-      </div>
-      <button id="close-edit-prompt-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Close modal">
-        <span data-icon="x" data-size="17"></span>
-      </button>
-    </div>
-
-    <form id="edit-prompt-form" style="display:flex;flex-direction:column;min-height:0;flex:1;">
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label" for="edit-prompt-title">Prompt Title</label>
-          <input type="text" id="edit-prompt-title" class="form-input" required placeholder="e.g. Account 360 Executive Brief">
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="edit-prompt-role">Role</label>
-            <select id="edit-prompt-role" class="form-select">
-              <option value="Account Executive Spotlight">Account Executive Spotlight</option>
-              <option value="Workplace Productivity (Everyone)">Workplace Productivity (Everyone)</option>
-              <option value="Sales & Renewals">Sales &amp; Renewals</option>
-              <option value="People Leaders & HR">People Leaders &amp; HR</option>
-              <option value="Finance, Procurement & Operations">Finance, Procurement &amp; Operations</option>
-              <option value="Communications, Marketing & UX Design">Communications, Marketing &amp; UX Design</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="edit-prompt-category">Category</label>
-            <input type="text" id="edit-prompt-category" class="form-input" placeholder="e.g. Deals & Commercials">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="edit-prompt-connectors">Connectors (comma-separated)</label>
-          <input type="text" id="edit-prompt-connectors" class="form-input" placeholder="Outlook, Webex, Salesforce">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="edit-prompt-desc">Description</label>
-          <input type="text" id="edit-prompt-desc" class="form-input" placeholder="Concise summary of what this prompt delivers">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="edit-prompt-template">
-            <span>Prompt Template</span>
-            <span class="form-var-code mono">Use {variable_name} placeholders</span>
-          </label>
-          <textarea id="edit-prompt-template" class="form-textarea mono" rows="5" required placeholder="Prepare an executive brief for {customer_name} covering {timeframe}..."></textarea>
-        </div>
-
-        <div class="form-grid-2" style="align-items:center;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="edit-prompt-tags">Tags (comma-separated)</label>
-            <input type="text" id="edit-prompt-tags" class="form-input" placeholder="sales, renewals, cisco-ready">
-          </div>
-
-          <div class="form-group" style="margin-bottom:0;padding-top:18px;">
-            <label class="checkbox-row">
-              <input type="checkbox" id="edit-prompt-ae">
-              <span>Include in AE Spotlight</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button id="cancel-edit-prompt-btn" class="btn btn-secondary" type="button">Cancel</button>
-        <button type="submit" class="btn btn-primary">
-          <span data-icon="check" data-size="14"></span>
-          <span>Save Prompt</span>
-        </button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- 7. Toast Notifications -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
-  <!-- 8. Application Module -->
-  <script type="module" src="js/app.js?v=20261128e"></script>
+  <script type="module" src="js/app.js?v=20270101a"></script>
 </body>
 </html>

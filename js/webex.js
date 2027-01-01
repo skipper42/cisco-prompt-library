@@ -1,8 +1,8 @@
 /**
- * Cisco AI Prompt Navigator — Webex Protocol (MyAgent), Clipboard, HTML Escape & Toasts
+ * Cisco AI Prompt Navigator — Webex Protocol (MyAgent), Clipboard, HTML Escape & Grafana Toasts
  */
 
-import { icon } from './icons.js?v=20261128e';
+import { showGrafanaToast } from './grafana-ui.js?v=20270101a';
 
 export const MY_AGENT_BOT = {
   name: 'MyAgent',
@@ -53,24 +53,6 @@ export function openWebexBot() {
 }
 
 export function showToast(message, type = 'info', duration = 3000) {
-  let container = document.getElementById('toast-container');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toast-container';
-    container.className = 'toast-container';
-    document.body.appendChild(container);
-  }
-
-  const iconName = type === 'success' ? 'check' : type === 'error' ? 'alertCircle' : 'info';
-  const toast = document.createElement('div');
-  toast.className = `toast toast--${type}`;
-  toast.innerHTML = `<span class="toast-icon">${icon(iconName, 16)}</span><span>${escapeHtml(message)}</span>`;
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(8px)';
-    toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-    setTimeout(() => toast.remove(), 220);
-  }, duration);
+  const tone = type === 'success' ? 'ok' : type === 'error' ? 'err' : type === 'warn' ? 'warn' : 'info';
+  showGrafanaToast(message, { tone, durationMs: duration });
 }

@@ -1,42 +1,45 @@
 /**
- * Cisco AI Prompt Navigator — Live Team Analytics Dashboard
- * Consumes passcode-gated https://nav.yappit.org/api/stats (GA4 Property 566098578)
+ * Cisco AI Prompt Navigator — Team Analytics Console (Grafana 12.4 Saga)
+ * Consumes passcode-gated https://nav.yappit.org/api/stats (0-second D1 + GA4 fallback)
  */
 
-import { icon, hydrateIcons } from './ui-icons.js?v=20261128e';
+import { icon, hydrateIcons } from './ui-icons.js?v=20270101a';
+import {
+  bindContextMenus,
+  bindDialogBackdrops,
+  getGrafanaEChartsTheme,
+  initCommandPalette,
+  initDashboardRows,
+  initGrafanaTheme,
+  initKeyboardShortcuts,
+  initKioskMode,
+  initMegaMenu,
+  initSortableTables,
+  initTimePicker,
+  openMenuFromButton,
+  showGrafanaToast
+} from '../../js/grafana-ui.js?v=20270101a';
 
 const API_BASE = '/api/stats';
-const THEME_KEY = 'magnetic-prompt-nav-theme';
 const PASSCODE_SESSION_KEY = 'nav_analytics_passcode_v1';
-const RAIL_COLLAPSE_KEY = 'nav_analytics_rail_collapsed';
 
 const VIEW_META = {
-  overview: {
-    eyebrow: 'Adoption Overview',
-    title: 'Team Adoption & Activity'
-  },
-  prompts: {
-    eyebrow: 'Prompt Funnel',
-    title: 'Prompt Performance'
-  },
-  audience: {
-    eyebrow: 'Reach & Retention',
-    title: 'Audience & Retention'
-  },
-  feedback: {
-    eyebrow: 'Voice of Employee',
-    title: 'Feedback & Demand'
-  }
+  overview: { crumb: 'Overview', title: 'Team adoption and activity' },
+  prompts: { crumb: 'Prompt performance', title: 'Prompt performance' },
+  audience: { crumb: 'Audience & retention', title: 'Audience and retention' },
+  feedback: { crumb: 'Feedback & demand', title: 'Feedback and demand' }
 };
+
+const RANGE_TO_DAYS = { '7d': 7, '28d': 28, '90d': 90 };
 
 const state = {
   passcode: '',
   days: 28,
+  source: 'auto', // 'auto' (Instant D1) | 'ga4'
   activeView: 'overview',
   data: null,
-  sortKey: 'useRatePct',
-  sortDir: 'desc',
   promptSearch: '',
+  shortcuts: null,
   charts: {
     trend: null,
     dwell: null,
@@ -85,40 +88,17 @@ function resolveCountry(code) {
   }
 }
 
-function getCssVar(name) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
-
 function getCurrentTheme() {
-  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-}
-
-function applyTheme(theme) {
-  const next = theme === 'light' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  document.documentElement.classList.toggle('dark', next === 'dark');
-  document.documentElement.classList.toggle('light', next === 'light');
-  document.documentElement.style.colorScheme = next;
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {
-    // ignore
-  }
-  const nextIcon = next === 'dark' ? 'sun' : 'moon';
-  document.querySelectorAll('.theme-icon-slot').forEach(slot => {
-    const size = parseInt(slot.getAttribute('data-size') || '16', 10);
-    slot.innerHTML = icon(nextIcon, size);
-  });
-  if (state.data) {
-    renderCharts();
-  }
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
 function setSyncStatus(text, isError = false) {
   const txt = $('sync-status-text');
+  const pill = $('top-sync-pill');
   const dot = $('sync-dot');
   if (txt) txt.textContent = text;
-  if (dot) dot.classList.toggle('is-error', isError);
+  if (pill) pill.textContent = text;
+  if (dot) dot.classList.toggle('gf-status-dot--err', isError);
 }
 
 function showGate(errorMessage = '') {
@@ -143,7 +123,7 @@ function setAuthLoading(isLoading) {
   const btn = $('auth-submit-btn');
   const lbl = $('auth-submit-label');
   if (btn) btn.disabled = isLoading;
-  if (lbl) lbl.textContent = isLoading ? 'Verifying…' : 'Unlock Dashboard';
+  if (lbl) lbl.textContent = isLoading ? 'Verifying...' : 'Unlock dashboard';
 }
 
 async function fetchStats(forceRefresh = false, fromAuthSubmit = false) {
@@ -159,15 +139,16 @@ async function fetchStats(forceRefresh = false, fromAuthSubmit = false) {
     $('loading-state').hidden = false;
   }
   $('data-error-banner').hidden = true;
-  setSyncStatus('Refreshing GA4 telemetry…');
+  setSyncStatus('Refreshing telemetry...');
 
   try {
-    const url = `${API_BASE}?days=${state.days}${forceRefresh ? '&refresh=1' : ''}`;
-    const res = await fetch(url, {
+    const params = new URLSearchParams({ days: String(state.days) });
+    if (forceRefresh) params.set('refresh', '1');
+    if (state.source === 'ga4') params.set('source', 'ga4');
+
+    const res = await fetch(`${API_BASE}?${params.toString()}`, {
       method: 'GET',
-      headers: {
-        'X-Dashboard-Passcode': state.passcode
-      },
+      headers: { 'X-Dashboard-Passcode': state.passcode },
       cache: 'no-store'
     });
 
@@ -192,22 +173,25 @@ async function fetchStats(forceRefresh = false, fromAuthSubmit = false) {
 
     const updated = new Date(payload.generatedAt || Date.now());
     const hhmm = updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const modeLabel = payload.source === "d1_live" ? "Instant" : "GA4";
-    setSyncStatus(`${modeLabel} · Synced ${hhmm} · ${payload.days}D`);
+    const modeLabel = payload.source === 'd1_live' ? 'Instant' : 'GA4';
+    setSyncStatus(`${modeLabel} · Synced ${hhmm} · ${payload.days}d`);
 
     const printMeta = $('print-meta');
     if (printMeta) {
-      printMeta.textContent = `Window: Last ${payload.days} days · Generated ${updated.toLocaleString()}`;
+      printMeta.textContent = `Window: Last ${payload.days} days · Source: ${modeLabel} · ${updated.toLocaleString()}`;
     }
 
     renderAll();
+    if (forceRefresh) {
+      showGrafanaToast(`Telemetry refreshed (${modeLabel}).`, { tone: 'ok', durationMs: 1800 });
+    }
     return true;
   } catch (err) {
     if (fromAuthSubmit) {
       showGate(`Unable to verify passcode right now (${err.message}).`);
     } else {
       $('loading-state').hidden = true;
-      $('data-error-text').textContent = `GA4 telemetry unavailable: ${err.message}`;
+      $('data-error-text').textContent = `Telemetry unavailable: ${err.message}`;
       $('data-error-banner').hidden = false;
       setSyncStatus('Sync failed', true);
     }
@@ -218,29 +202,36 @@ async function fetchStats(forceRefresh = false, fromAuthSubmit = false) {
   }
 }
 
-function setActiveView(viewName) {
+function setActiveView(viewName, updateHash = false) {
   const key = VIEW_META[viewName] ? viewName : 'overview';
   state.activeView = key;
 
-  document.querySelectorAll('.rail-item[data-view]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === key);
-  });
+  if (updateHash && window.location.hash !== `#${key}`) {
+    window.history.replaceState(null, '', `#${key}`);
+  }
 
-  Object.keys(VIEW_META).forEach(k => {
+  for (const k of Object.keys(VIEW_META)) {
+    const wrap = $(`nav-wrap-${k}`);
+    const link = $(`nav-${k}`);
     const sec = $(`view-${k}`);
-    if (sec) sec.hidden = k !== key;
+    const active = k === key;
+    wrap?.classList.toggle('is-active', active);
+    if (link) {
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    if (sec) sec.hidden = !active;
+  }
+
+  document.querySelectorAll('.gf-segmented button[data-view]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.view === key));
   });
 
-  $('view-eyebrow').textContent = VIEW_META[key].eyebrow;
+  $('breadcrumb-current').textContent = VIEW_META[key].crumb;
   $('view-title').textContent = VIEW_META[key].title;
 
-  closeMobileRail();
-
-  // Resize ECharts cleanly after un-hiding container
   if (state.data) {
-    requestAnimationFrame(() => {
-      renderChartsForView(key);
-    });
+    requestAnimationFrame(() => renderChartsForView(key));
   }
 }
 
@@ -248,19 +239,19 @@ function renderAll() {
   const d = state.data;
   if (!d) return;
 
-  // Rail count badges
   $('nav-count-prompts').textContent = formatNumber(d.promptFunnel?.length || 0);
   $('nav-count-feedback').textContent = formatNumber(d.kpis?.feedbackTotal || 0);
 
-  // Realtime strip
+  // Realtime 30m stats
   const rt = d.realtime || {};
   $('rt-active-users').textContent = formatNumber(rt.activeUsers);
   $('rt-events').textContent = formatNumber(rt.totalEvents);
   $('rt-opened').textContent = formatNumber(rt.promptsOpened);
   $('rt-used').textContent = formatNumber(rt.promptsUsed);
 
-  // Overview KPIs
+  // Summary KPIs
   const k = d.kpis || {};
+  $('summary-window-label').textContent = `Last ${d.days} days`;
   $('kpi-visitors').textContent = formatNumber(k.visitors);
   $('kpi-visitors-meta').textContent = `${formatNumber(k.sessions)} sessions · ${formatNumber(k.pageViews)} views`;
 
@@ -273,10 +264,9 @@ function renderAll() {
   $('kpi-feedback').textContent = formatNumber(k.feedbackTotal);
   $('kpi-feedback-meta').textContent = `${formatNumber(k.feedbackCount)} ratings · ${formatNumber(k.suggestionCount)} new ideas`;
 
-  $('trend-window-pill').textContent = `Last ${d.days} days`;
   $('avg-dwell-pill').textContent = `Avg dwell: ${formatDuration(k.avgDwellSeconds)}`;
 
-  // Prompt Performance KPIs
+  // Prompt Performance KPIs + Table
   const funnel = d.promptFunnel || [];
   const totalAbandoned = funnel.reduce((sum, r) => sum + (r.abandoned || 0), 0);
   $('kpi-active-prompts').textContent = formatNumber(funnel.length);
@@ -285,13 +275,13 @@ function renderAll() {
   $('kpi-abandoned').textContent = formatNumber(totalAbandoned);
   renderPromptTable();
 
-  // Audience KPIs
+  // Audience KPIs + Role Bars
   const countries = d.countries || [];
   const devices = d.devices || [];
   $('kpi-countries-count').textContent = formatNumber(countries.length);
   $('kpi-top-country').textContent = countries.length > 0
     ? `Top: ${resolveCountry(countries[0].code)} (${formatNumber(countries[0].users)})`
-    : 'Top: —';
+    : 'Top: None';
 
   const totalDevUsers = devices.reduce((sum, x) => sum + (x.users || 0), 0);
   if (devices.length > 0) {
@@ -302,7 +292,7 @@ function renderAll() {
       .map(x => `${x.type.charAt(0).toUpperCase() + x.type.slice(1)}: ${formatNumber(x.users)}`)
       .join(' · ');
   } else {
-    $('kpi-primary-device').textContent = '—';
+    $('kpi-primary-device').textContent = 'None';
     $('kpi-device-split').textContent = 'No device telemetry yet';
   }
 
@@ -310,7 +300,7 @@ function renderAll() {
   $('kpi-dwell-meta').textContent = `${formatNumber(k.passiveBounces)} quick bounces · Avg ${formatDuration(k.avgDwellSeconds)}`;
   renderRoleBars();
 
-  // Feedback & Demand KPIs
+  // Feedback & Demand KPIs + Tables
   const fb = d.feedback || { totals: {}, byPrompt: [], suggestions: [] };
   $('kpi-sent-great').textContent = formatNumber(fb.totals?.worked_great);
   $('kpi-sent-tweak').textContent = formatNumber(fb.totals?.needs_tweak);
@@ -320,61 +310,44 @@ function renderAll() {
   $('searches-pill').textContent = `${formatNumber(d.searches?.length || 0)} terms`;
 
   renderFeedbackTables();
-
-  // Ensure active view is visible and charts rendered
-  setActiveView(state.activeView);
+  setActiveView(state.activeView, false);
 }
 
-function getSortedFunnelRows() {
+function getFilteredFunnelRows() {
   const rows = [...(state.data?.promptFunnel || [])];
   const q = state.promptSearch.trim().toLowerCase();
-  const filtered = q ? rows.filter(r => r.title.toLowerCase().includes(q)) : rows;
-
-  const key = state.sortKey;
-  const dir = state.sortDir === 'asc' ? 1 : -1;
-  filtered.sort((a, b) => {
-    if (key === 'title') {
-      return a.title.localeCompare(b.title) * dir;
-    }
-    const diff = (Number(a[key]) || 0) - (Number(b[key]) || 0);
-    if (diff !== 0) return diff * dir;
-    return (b.opened - a.opened) || a.title.localeCompare(b.title);
-  });
-  return filtered;
+  return q ? rows.filter(r => r.title.toLowerCase().includes(q)) : rows;
 }
 
 function renderPromptTable() {
   const tbody = $('prompt-funnel-tbody');
-  const rows = getSortedFunnelRows();
-
-  document.querySelectorAll('.sort-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.sort === state.sortKey);
-  });
+  const rows = getFilteredFunnelRows();
+  $('funnel-footer-count').textContent = `${formatNumber(rows.length)} prompt${rows.length === 1 ? '' : 's'}`;
 
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty-cell">${
-      state.promptSearch
-        ? 'No prompts match that filter.'
-        : 'No prompt interactions recorded in this window yet.'
-    }</td></tr>`;
+    const emptyMsg = state.promptSearch
+      ? 'No prompts match that filter.'
+      : 'No prompt interactions recorded in this window yet.';
+    tbody.innerHTML = '<tr><td colspan="8" class="gf-state-box"></td></tr>';
+    tbody.querySelector('td').textContent = emptyMsg;
     return;
   }
 
   tbody.innerHTML = rows.map(r => {
     const rate = Math.min(100, Math.max(0, Number(r.useRatePct) || 0));
-    const fillClass = rate >= 60 ? '' : (rate >= 30 ? 'rate-fill--mid' : 'rate-fill--low');
+    const gaugeColor = rate >= 60 ? 'var(--gf-viz-green-3)' : (rate >= 30 ? 'var(--gf-viz-blue-3)' : 'var(--gf-viz-yellow-3)');
     return `
-      <tr>
-        <td><strong>${escapeHtml(r.title)}</strong></td>
-        <td class="num mono">${formatNumber(r.opened)}</td>
-        <td class="num mono">${formatNumber(r.customized)}</td>
-        <td class="num mono">${formatNumber(r.copied)}</td>
-        <td class="num mono">${formatNumber(r.webex)}</td>
-        <td class="num mono">${formatNumber(r.abandoned)}</td>
-        <td class="num mono">${formatNumber(r.feedback)}</td>
-        <td class="num mono">
-          <span class="rate-cell">
-            <span class="rate-bar"><span class="rate-fill ${fillClass}" style="width:${rate}%"></span></span>
+      <tr data-gf-context="funnel-row" data-prompt-title="${escapeHtml(r.title)}">
+        <td class="is-sticky-col" data-sort-value="${escapeHtml(r.title)}"><strong>${escapeHtml(r.title)}</strong></td>
+        <td class="num" data-sort-value="${r.opened}">${formatNumber(r.opened)}</td>
+        <td class="num" data-sort-value="${r.customized}">${formatNumber(r.customized)}</td>
+        <td class="num" data-sort-value="${r.copied}">${formatNumber(r.copied)}</td>
+        <td class="num" data-sort-value="${r.webex}">${formatNumber(r.webex)}</td>
+        <td class="num" data-sort-value="${r.abandoned}">${formatNumber(r.abandoned)}</td>
+        <td class="num" data-sort-value="${r.feedback}">${formatNumber(r.feedback)}</td>
+        <td class="num" data-sort-value="${rate}">
+          <span class="gf-cell-gauge" style="justify-content:flex-end;">
+            <span class="gf-cell-gauge-bar"><span style="width:${rate}%;background:${gaugeColor};"></span></span>
             <span>${rate}%</span>
           </span>
         </td>
@@ -389,7 +362,7 @@ function renderRoleBars() {
   $('roles-count-pill').textContent = `${formatNumber(roles.length)} roles`;
 
   if (roles.length === 0) {
-    wrap.innerHTML = '<div style="font-size:12.5px;color:var(--mds-text-muted);text-align:center;padding:8px 0;">No role interaction data yet.</div>';
+    wrap.innerHTML = '<div style="font-size:13px;color:var(--gf-text-muted);text-align:center;padding:8px 0;">No role interaction data yet.</div>';
     return;
   }
 
@@ -397,12 +370,14 @@ function renderRoleBars() {
   wrap.innerHTML = roles.slice(0, 6).map(r => {
     const pct = Math.max(4, Math.round((r.events / maxVal) * 100));
     return `
-      <div class="role-row">
-        <div class="role-row-meta">
-          <span class="role-name" title="${escapeHtml(r.role)}">${escapeHtml(r.role)}</span>
-          <span class="mono" style="color:var(--mds-text-muted)">${formatNumber(r.events)}</span>
+      <div class="gf-bargauge-row">
+        <div class="gf-bargauge-hdr">
+          <span class="gf-bargauge-title" title="${escapeHtml(r.role)}">${escapeHtml(r.role)}</span>
+          <span class="gf-bargauge-val">${formatNumber(r.events)}</span>
         </div>
-        <div class="role-track"><div class="role-fill" style="width:${pct}%"></div></div>
+        <div class="gf-bargauge-track">
+          <div class="gf-bargauge-fill" style="width:${pct}%;background:var(--gf-viz-blue-3);"></div>
+        </div>
       </div>
     `;
   }).join('');
@@ -412,15 +387,15 @@ function renderFeedbackTables() {
   const fb = state.data?.feedback || { byPrompt: [], suggestions: [] };
   const fbTbody = $('feedback-tbody');
   if (!fb.byPrompt || fb.byPrompt.length === 0) {
-    fbTbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No prompt feedback ratings submitted in this window yet.</td></tr>';
+    fbTbody.innerHTML = '<tr><td colspan="5" class="gf-state-box">No prompt feedback ratings submitted in this window yet.</td></tr>';
   } else {
     fbTbody.innerHTML = fb.byPrompt.map(row => `
       <tr>
         <td><strong>${escapeHtml(row.title)}</strong></td>
-        <td class="num mono"><span class="badge-tone badge-tone--great">${formatNumber(row.worked_great)}</span></td>
-        <td class="num mono"><span class="badge-tone badge-tone--tweak">${formatNumber(row.needs_tweak)}</span></td>
-        <td class="num mono"><span class="badge-tone badge-tone--broken">${formatNumber(row.broken)}</span></td>
-        <td class="num mono">${formatNumber(row.total)}</td>
+        <td class="num"><span class="badge-tone badge-tone--great">${formatNumber(row.worked_great)}</span></td>
+        <td class="num"><span class="badge-tone badge-tone--tweak">${formatNumber(row.needs_tweak)}</span></td>
+        <td class="num"><span class="badge-tone badge-tone--broken">${formatNumber(row.broken)}</span></td>
+        <td class="num">${formatNumber(row.total)}</td>
       </tr>
     `).join('');
   }
@@ -435,7 +410,7 @@ function renderFeedbackTables() {
           <strong>${escapeHtml(s.title)}</strong>
           <div class="suggestions-role">${escapeHtml(s.role)}</div>
         </div>
-        <span class="panel-pill mono">${formatNumber(s.count)}×</span>
+        <span class="gf-nav-badge">${formatNumber(s.count)}×</span>
       </li>
     `).join('');
   } else {
@@ -445,12 +420,12 @@ function renderFeedbackTables() {
   const searches = state.data?.searches || [];
   const searchTbody = $('searches-tbody');
   if (searches.length === 0) {
-    searchTbody.innerHTML = '<tr><td colspan="2" class="empty-cell">No search queries recorded in this window yet.</td></tr>';
+    searchTbody.innerHTML = '<tr><td colspan="2" class="gf-state-box">No search queries recorded in this window yet.</td></tr>';
   } else {
     searchTbody.innerHTML = searches.map(s => `
       <tr>
         <td>${escapeHtml(s.term)}</td>
-        <td class="num mono">${formatNumber(s.count)}</td>
+        <td class="num">${formatNumber(s.count)}</td>
       </tr>
     `).join('');
   }
@@ -466,93 +441,73 @@ function ensureChart(key, elId) {
   return state.charts[key];
 }
 
-function chartPalette() {
-  const isLight = getCurrentTheme() === 'light';
-  return {
-    textPrimary: getCssVar('--mds-text-primary') || (isLight ? '#1f2630' : '#ecf0f5'),
-    textMuted: getCssVar('--mds-text-muted') || (isLight ? '#586372' : '#929aa4'),
-    border: getCssVar('--mds-border-subtle') || (isLight ? '#e1e7ef' : '#232c36'),
-    tooltipBg: isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(17, 25, 36, 0.95)',
-    blue: getCssVar('--mds-interact') || '#649ef5',
-    cyan: getCssVar('--mds-positive') || '#33bbf5',
-    green: getCssVar('--mds-healthy') || '#5eb035',
-    amber: getCssVar('--mds-warning') || '#f0c243',
-    purple: getCssVar('--mds-info') || '#b587fa',
-    red: getCssVar('--mds-negative') || '#fa5762'
-  };
-}
-
-function renderCharts() {
-  renderChartsForView(state.activeView);
-}
-
 function renderChartsForView(viewName) {
   if (!state.data) return;
-  const p = chartPalette();
+  const mode = getCurrentTheme();
+  const base = getGrafanaEChartsTheme(mode);
+  const dark = mode !== 'light';
+  const splitColor = dark ? 'rgba(204, 204, 220, 0.08)' : 'rgba(36, 41, 46, 0.08)';
+  const axisColor = dark ? 'rgba(204, 204, 220, 0.16)' : 'rgba(36, 41, 46, 0.16)';
+  const labelColor = base.textStyle.color;
 
   if (viewName === 'overview') {
     const trendChart = ensureChart('trend', 'chart-daily-trend');
     if (trendChart) {
       const seriesData = state.data.dailyTrend || [];
-      const labels = seriesData.map(x => x.date.slice(5)); // MM-DD
+      const labels = seriesData.map(x => x.date.slice(5));
       trendChart.setOption({
-        backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          backgroundColor: p.tooltipBg,
-          borderColor: p.border,
-          textStyle: { color: p.textPrimary, fontSize: 12 }
-        },
+        ...base,
+        tooltip: { ...base.tooltip, trigger: 'axis' },
         legend: {
           top: 0,
           right: 0,
           icon: 'roundRect',
           itemWidth: 10,
           itemHeight: 10,
-          textStyle: { color: p.textMuted, fontSize: 12 }
+          textStyle: { color: labelColor, fontSize: 12 }
         },
-        grid: { left: 36, right: 16, top: 38, bottom: 26 },
+        grid: { left: 36, right: 24, top: 34, bottom: 24 },
         xAxis: {
           type: 'category',
           data: labels,
           boundaryGap: false,
-          axisLine: { lineStyle: { color: p.border } },
-          axisLabel: { color: p.textMuted, fontSize: 11 }
+          axisLine: { lineStyle: { color: axisColor } },
+          axisLabel: { color: labelColor, fontSize: 11 }
         },
         yAxis: {
           type: 'value',
           minInterval: 1,
-          splitLine: { lineStyle: { color: p.border, type: 'dashed' } },
-          axisLabel: { color: p.textMuted, fontSize: 11 }
+          splitLine: { lineStyle: { color: splitColor } },
+          axisLabel: { color: labelColor, fontSize: 11 }
         },
         series: [
           {
-            name: 'Page Views',
+            name: 'Page views',
             type: 'line',
             smooth: true,
-            symbolSize: 5,
+            symbolSize: 4,
             data: seriesData.map(x => x.pageViews),
-            lineStyle: { width: 2, color: p.blue },
-            itemStyle: { color: p.blue },
-            areaStyle: { color: 'rgba(100, 158, 245, 0.12)' }
+            lineStyle: { width: 2, color: base.color[2] },
+            itemStyle: { color: base.color[2] },
+            areaStyle: { color: dark ? 'rgba(87, 148, 242, 0.12)' : 'rgba(50, 116, 217, 0.10)' }
           },
           {
             name: 'Opened',
             type: 'line',
             smooth: true,
-            symbolSize: 5,
+            symbolSize: 4,
             data: seriesData.map(x => x.opened),
-            lineStyle: { width: 2, color: p.cyan },
-            itemStyle: { color: p.cyan }
+            lineStyle: { width: 2, color: base.color[3] },
+            itemStyle: { color: base.color[3] }
           },
           {
             name: 'Copied / Webex',
             type: 'line',
             smooth: true,
-            symbolSize: 5,
+            symbolSize: 4,
             data: seriesData.map(x => x.used),
-            lineStyle: { width: 2.5, color: p.green },
-            itemStyle: { color: p.green }
+            lineStyle: { width: 2.2, color: base.color[0] },
+            itemStyle: { color: base.color[0] }
           }
         ]
       }, true);
@@ -563,51 +518,45 @@ function renderChartsForView(viewName) {
     if (dwellChart) {
       const buckets = state.data.dwellBuckets || [];
       dwellChart.setOption({
-        backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          backgroundColor: p.tooltipBg,
-          borderColor: p.border,
-          textStyle: { color: p.textPrimary, fontSize: 12 }
-        },
+        ...base,
+        tooltip: { ...base.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
           top: 0,
           right: 0,
           icon: 'roundRect',
           itemWidth: 10,
           itemHeight: 10,
-          textStyle: { color: p.textMuted, fontSize: 12 }
+          textStyle: { color: labelColor, fontSize: 12 }
         },
-        grid: { left: 36, right: 14, top: 38, bottom: 28 },
+        grid: { left: 36, right: 12, top: 34, bottom: 26 },
         xAxis: {
           type: 'category',
           data: buckets.map(b => b.bucket),
-          axisLine: { lineStyle: { color: p.border } },
-          axisLabel: { color: p.textMuted, fontSize: 11 }
+          axisLine: { lineStyle: { color: axisColor } },
+          axisLabel: { color: labelColor, fontSize: 11, interval: 0 }
         },
         yAxis: {
           type: 'value',
           minInterval: 1,
-          splitLine: { lineStyle: { color: p.border, type: 'dashed' } },
-          axisLabel: { color: p.textMuted, fontSize: 11 }
+          splitLine: { lineStyle: { color: splitColor } },
+          axisLabel: { color: labelColor, fontSize: 11 }
         },
         series: [
           {
             name: 'Engaged',
             type: 'bar',
             stack: 'dwell',
-            barMaxWidth: 34,
+            barMaxWidth: 32,
             data: buckets.map(b => b.engaged),
-            itemStyle: { color: p.green, borderRadius: [0, 0, 4, 4] }
+            itemStyle: { color: base.color[0], borderRadius: [0, 0, 2, 2] }
           },
           {
-            name: 'Quick Bounce',
+            name: 'Quick bounce',
             type: 'bar',
             stack: 'dwell',
-            barMaxWidth: 34,
+            barMaxWidth: 32,
             data: buckets.map(b => b.passive),
-            itemStyle: { color: p.amber, borderRadius: [4, 4, 0, 0] }
+            itemStyle: { color: base.color[1], borderRadius: [2, 2, 0, 0] }
           }
         ]
       }, true);
@@ -620,33 +569,27 @@ function renderChartsForView(viewName) {
     if (countryChart) {
       const topCountries = (state.data.countries || []).slice(0, 10).reverse();
       countryChart.setOption({
-        backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          backgroundColor: p.tooltipBg,
-          borderColor: p.border,
-          textStyle: { color: p.textPrimary, fontSize: 12 }
-        },
-        grid: { left: 12, right: 24, top: 14, bottom: 24, containLabel: true },
+        ...base,
+        tooltip: { ...base.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 10, right: 20, top: 12, bottom: 22, containLabel: true },
         xAxis: {
           type: 'value',
           minInterval: 1,
-          splitLine: { lineStyle: { color: p.border, type: 'dashed' } },
-          axisLabel: { color: p.textMuted, fontSize: 11 }
+          splitLine: { lineStyle: { color: splitColor } },
+          axisLabel: { color: labelColor, fontSize: 11 }
         },
         yAxis: {
           type: 'category',
           data: topCountries.length ? topCountries.map(c => resolveCountry(c.code)) : ['No geo data yet'],
-          axisLine: { lineStyle: { color: p.border } },
-          axisLabel: { color: p.textPrimary, fontSize: 11.5 }
+          axisLine: { lineStyle: { color: axisColor } },
+          axisLabel: { color: dark ? '#ccccdc' : '#24292e', fontSize: 12 }
         },
         series: [{
           name: 'Visitors',
           type: 'bar',
           barMaxWidth: 20,
           data: topCountries.length ? topCountries.map(c => c.users) : [0],
-          itemStyle: { color: p.cyan, borderRadius: [0, 5, 5, 0] }
+          itemStyle: { color: base.color[2], borderRadius: [0, 3, 3, 0] }
         }]
       }, true);
       countryChart.resize();
@@ -655,36 +598,29 @@ function renderChartsForView(viewName) {
     const deviceChart = ensureChart('devices', 'chart-devices');
     if (deviceChart) {
       const devices = state.data.devices || [];
-      const devColors = { desktop: p.blue, mobile: p.cyan, tablet: p.purple };
+      const devColors = { desktop: base.color[2], mobile: base.color[0], tablet: base.color[5] };
       deviceChart.setOption({
-        backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'item',
-          backgroundColor: p.tooltipBg,
-          borderColor: p.border,
-          textStyle: { color: p.textPrimary, fontSize: 12 },
-          formatter: '{b}: {c} ({d}%)'
-        },
+        ...base,
+        tooltip: { ...base.tooltip, trigger: 'item', formatter: '{b}: {c} ({d}%)' },
         legend: {
           orient: 'vertical',
           right: 12,
           top: 'middle',
-          textStyle: { color: p.textPrimary, fontSize: 12 }
+          textStyle: { color: dark ? '#ccccdc' : '#24292e', fontSize: 12 }
         },
         series: [{
           name: 'Device',
           type: 'pie',
           radius: ['52%', '78%'],
           center: ['34%', '50%'],
-          avoidLabelOverlap: true,
           label: { show: false },
           data: devices.length
             ? devices.map(d => ({
                 name: d.type.charAt(0).toUpperCase() + d.type.slice(1),
                 value: d.users,
-                itemStyle: { color: devColors[d.type] || p.green }
+                itemStyle: { color: devColors[d.type] || base.color[3] }
               }))
-            : [{ name: 'No data yet', value: 1, itemStyle: { color: p.border } }]
+            : [{ name: 'No data yet', value: 1, itemStyle: { color: axisColor } }]
         }]
       }, true);
       deviceChart.resize();
@@ -693,20 +629,13 @@ function renderChartsForView(viewName) {
 }
 
 function exportPromptCsv() {
-  const rows = getSortedFunnelRows();
+  const rows = getFilteredFunnelRows();
   const headers = ['Prompt Title', 'Opened', 'Edited', 'Copied', 'Webex Launch', 'Abandoned', 'Feedback', 'Use Rate %'];
   const escapeCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [
     headers.map(escapeCsv).join(','),
     ...rows.map(r => [
-      r.title,
-      r.opened,
-      r.customized,
-      r.copied,
-      r.webex,
-      r.abandoned,
-      r.feedback,
-      r.useRatePct
+      r.title, r.opened, r.customized, r.copied, r.webex, r.abandoned, r.feedback, r.useRatePct
     ].map(escapeCsv).join(','))
   ];
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -718,39 +647,33 @@ function exportPromptCsv() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  showGrafanaToast('Exported prompt funnel CSV.', { tone: 'ok' });
 }
 
-function closeMobileRail() {
-  const shell = $('workspace-shell');
-  const btn = $('mobile-menu-btn');
-  const ico = $('mobile-menu-icon');
-  const lbl = $('mobile-menu-label');
-  shell?.classList.remove('mobile-rail-open');
-  btn?.setAttribute('aria-expanded', 'false');
-  if (ico) ico.innerHTML = icon('menu', 16);
-  if (lbl) lbl.textContent = 'Menu';
+function buildPanelMenuSpec() {
+  return {
+    header: { title: 'Dashboard panel', subtitle: state.source === 'ga4' ? 'GA4 standard' : 'Instant D1' },
+    items: [
+      { label: 'Refresh telemetry', icon: icon('refreshCw', 15), shortcut: 'r', onClick: () => fetchStats(true, false) },
+      { label: 'Switch to Instant (D1)', active: state.source === 'auto', onClick: () => setSource('auto') },
+      { label: 'Switch to GA4 standard', active: state.source === 'ga4', onClick: () => setSource('ga4') },
+      { type: 'divider' },
+      { label: 'Export prompt CSV', icon: icon('download', 15), onClick: exportPromptCsv },
+      { label: 'Print executive report', icon: icon('printer', 15), onClick: () => window.print() }
+    ]
+  };
 }
 
-function toggleMobileRail() {
-  const shell = $('workspace-shell');
-  const open = !shell.classList.contains('mobile-rail-open');
-  shell.classList.toggle('mobile-rail-open', open);
-  $('mobile-menu-btn')?.setAttribute('aria-expanded', String(open));
-  $('mobile-menu-icon').innerHTML = icon(open ? 'x' : 'menu', 16);
-  $('mobile-menu-label').textContent = open ? 'Close' : 'Menu';
-}
-
-function toggleRailCollapse() {
-  const shell = $('workspace-shell');
-  const collapsed = !shell.classList.contains('rail-collapsed');
-  shell.classList.toggle('rail-collapsed', collapsed);
-  $('rail-collapse-icon').innerHTML = icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 16);
-  try { localStorage.setItem(RAIL_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ }
-  setTimeout(() => Object.values(state.charts).forEach(c => c?.resize()), 220);
+function setSource(next) {
+  state.source = next === 'ga4' ? 'ga4' : 'auto';
+  const sel = $('source-select');
+  if (sel) sel.value = state.source;
+  $('var-pill-source')?.classList.toggle('is-filtered', state.source === 'ga4');
+  fetchStats(true, false);
 }
 
 function bindEvents() {
-  // Passcode visibility toggle
+  // Passcode visibility & submit
   $('toggle-passcode-btn')?.addEventListener('click', () => {
     const input = $('passcode-input');
     const showing = input.type === 'text';
@@ -758,7 +681,6 @@ function bindEvents() {
     $('toggle-passcode-icon').innerHTML = icon(showing ? 'eye' : 'eyeOff', 15);
   });
 
-  // Passcode submit
   $('auth-form')?.addEventListener('submit', async e => {
     e.preventDefault();
     const val = $('passcode-input').value.trim();
@@ -770,74 +692,77 @@ function bindEvents() {
     await fetchStats(false, true);
   });
 
-  // Theme toggles (gate + main topbar)
-  ['theme-toggle-btn', 'auth-theme-btn'].forEach(id => {
-    $(id)?.addEventListener('click', () => {
-      applyTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark');
-    });
+  // View navigation (MegaMenu + Segmented control + Breadcrumb)
+  document.addEventListener('click', (e) => {
+    const nav = e.target.closest?.('[data-view]');
+    if (nav) {
+      e.preventDefault();
+      setActiveView(nav.dataset.view, true);
+      return;
+    }
+    const panelMenuBtn = e.target.closest?.('[data-panel-menu]');
+    if (panelMenuBtn) {
+      e.stopPropagation();
+      openMenuFromButton(panelMenuBtn, buildPanelMenuSpec());
+    }
   });
 
-  // Brand home
-  $('brand-home-btn')?.addEventListener('click', () => setActiveView('overview'));
+  // $source selector
+  $('source-select')?.addEventListener('change', (e) => setSource(e.target.value));
 
-  // Left rail navigation
-  document.querySelectorAll('.rail-item[data-view]').forEach(btn => {
-    btn.addEventListener('click', () => setActiveView(btn.dataset.view));
-  });
-
-  // Date range selector
-  document.querySelectorAll('.range-btn[data-days]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const nextDays = Number(btn.dataset.days);
-      if (nextDays === state.days) return;
-      state.days = nextDays;
-      document.querySelectorAll('.range-btn[data-days]').forEach(b => {
-        const active = Number(b.dataset.days) === nextDays;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
-      fetchStats(false, false);
-    });
-  });
-
-  // Refresh, Retry, Print, Lock
+  // Refresh, Retry, Print, Lock, Shortcuts
   $('refresh-btn')?.addEventListener('click', () => fetchStats(true, false));
   $('retry-btn')?.addEventListener('click', () => fetchStats(true, false));
   $('print-btn')?.addEventListener('click', () => window.print());
+  $('shortcuts-btn')?.addEventListener('click', () => state.shortcuts?.openHelp());
   $('lock-btn')?.addEventListener('click', () => {
     state.passcode = '';
     state.data = null;
     try { sessionStorage.removeItem(PASSCODE_SESSION_KEY); } catch { /* ignore */ }
     $('passcode-input').value = '';
-    closeMobileRail();
     showGate();
   });
 
-  // Rail collapse & mobile drawer
-  $('rail-collapse-btn')?.addEventListener('click', toggleRailCollapse);
-  $('mobile-menu-btn')?.addEventListener('click', toggleMobileRail);
-  $('rail-backdrop')?.addEventListener('click', closeMobileRail);
-
-  // Prompt table search & sort & CSV export
+  // Prompt funnel search & CSV export
   $('prompt-search-input')?.addEventListener('input', e => {
     state.promptSearch = e.target.value;
     renderPromptTable();
   });
-
-  document.querySelectorAll('.sort-btn[data-sort]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.sort;
-      if (state.sortKey === key) {
-        state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
-      } else {
-        state.sortKey = key;
-        state.sortDir = key === 'title' ? 'asc' : 'desc';
-      }
-      renderPromptTable();
-    });
-  });
-
   $('export-csv-btn')?.addEventListener('click', exportPromptCsv);
+
+  // Right-click & iOS 450ms touch long-press ContextMenu on Prompt Funnel rows
+  bindContextMenus((target) => {
+    if (target.dataset.gfContext !== 'funnel-row') return null;
+    const title = target.dataset.promptTitle || '';
+    if (!title) return null;
+    return {
+      header: { title, subtitle: 'Prompt funnel row' },
+      items: [
+        {
+          label: 'Filter table by this prompt',
+          icon: icon('search', 15),
+          shortcut: 'f',
+          onClick: () => {
+            state.promptSearch = title;
+            const inp = $('prompt-search-input');
+            if (inp) inp.value = title;
+            renderPromptTable();
+          }
+        },
+        {
+          label: 'Copy prompt title',
+          icon: icon('check', 15),
+          shortcut: 'c',
+          onClick: async () => {
+            try { await navigator.clipboard.writeText(title); } catch { /* ignore */ }
+            showGrafanaToast('Prompt title copied.', { tone: 'ok' });
+          }
+        },
+        { type: 'divider' },
+        { label: 'Export funnel CSV', icon: icon('download', 15), onClick: exportPromptCsv }
+      ]
+    };
+  });
 
   // Responsive chart resize
   let resizeTimer = null;
@@ -847,31 +772,109 @@ function bindEvents() {
       Object.values(state.charts).forEach(c => c?.resize());
     }, 120);
   });
+
+  window.addEventListener('hashchange', () => {
+    const h = (window.location.hash || '').replace(/^#/, '');
+    if (VIEW_META[h]) setActiveView(h, false);
+  });
 }
 
 function init() {
   hydrateIcons();
-  applyTheme(getCurrentTheme());
 
-  try {
-    if (localStorage.getItem(RAIL_COLLAPSE_KEY) === '1' && window.innerWidth > 900) {
-      $('workspace-shell')?.classList.add('rail-collapsed');
-      $('rail-collapse-icon').innerHTML = icon('panelLeftOpen', 16);
+  initGrafanaTheme({
+    storageKey: 'gf-theme',
+    defaultMode: 'dark',
+    onChange: (mode) => {
+      const nextIcon = mode === 'dark' ? 'sun' : 'moon';
+      document.querySelectorAll('.theme-icon-slot').forEach(slot => {
+        const size = parseInt(slot.getAttribute('data-size') || '16', 10);
+        slot.innerHTML = icon(nextIcon, size);
+      });
+      if (state.data) renderChartsForView(state.activeView);
     }
-  } catch {
-    // ignore
+  });
+
+  initMegaMenu({
+    shellSelector: '#analytics-shell',
+    dockKey: 'gf-analytics-megamenu-docked',
+    bookmarksKey: 'gf-analytics-bookmarks'
+  });
+  initDashboardRows({ storagePrefix: 'gf.analytics.row.' });
+  initKioskMode('#analytics-shell');
+  bindDialogBackdrops();
+  initSortableTables();
+
+  initTimePicker({
+    ranges: [
+      { value: '7d', label: 'Last 7 days' },
+      { value: '28d', label: 'Last 28 days' },
+      { value: '90d', label: 'Last 90 days' }
+    ],
+    onChange: (val) => {
+      const nextDays = RANGE_TO_DAYS[val] || 28;
+      if (nextDays !== state.days) {
+        state.days = nextDays;
+        fetchStats(false, false);
+      }
+    }
+  });
+
+  initCommandPalette({
+    dialogId: 'cmdDialog',
+    getItems: () => {
+      const views = [
+        { label: 'Go to Overview', category: 'View', onSelect: () => setActiveView('overview', true) },
+        { label: 'Go to Prompt performance', category: 'View', onSelect: () => setActiveView('prompts', true) },
+        { label: 'Go to Audience & retention', category: 'View', onSelect: () => setActiveView('audience', true) },
+        { label: 'Go to Feedback & demand', category: 'View', onSelect: () => setActiveView('feedback', true) },
+        { label: 'Refresh live telemetry', category: 'Action', onSelect: () => fetchStats(true, false) },
+        { label: 'Export prompt funnel CSV', category: 'Action', onSelect: exportPromptCsv }
+      ];
+      const prompts = (state.data?.promptFunnel || []).map(p => ({
+        label: p.title,
+        category: `${p.useRatePct}% use`,
+        onSelect: () => {
+          state.promptSearch = p.title;
+          const inp = $('prompt-search-input');
+          if (inp) inp.value = p.title;
+          setActiveView('prompts', true);
+          renderPromptTable();
+        }
+      }));
+      return [...views, ...prompts];
+    }
+  });
+
+  state.shortcuts = initKeyboardShortcuts({
+    chords: {
+      'g o': { description: 'Go to Overview', onTrigger: () => setActiveView('overview', true) },
+      'g p': { description: 'Go to Prompt performance', onTrigger: () => setActiveView('prompts', true) },
+      'g a': { description: 'Go to Audience & retention', onTrigger: () => setActiveView('audience', true) },
+      'g f': { description: 'Go to Feedback & demand', onTrigger: () => setActiveView('feedback', true) },
+      'r': { description: 'Refresh telemetry', onTrigger: () => fetchStats(true, false) }
+    }
+  });
+
+  // Restore time range & hash from URL
+  const sp = new URLSearchParams(window.location.search);
+  const urlRange = sp.get('range');
+  if (urlRange && RANGE_TO_DAYS[urlRange]) {
+    state.days = RANGE_TO_DAYS[urlRange];
+    const tpBtn = $('timepicker-btn');
+    if (tpBtn) {
+      tpBtn.dataset.range = urlRange;
+      const lbl = tpBtn.querySelector('[data-gf-timepicker-label]');
+      if (lbl) lbl.textContent = `Last ${state.days} days`;
+    }
   }
+  const initialHash = (window.location.hash || '').replace(/^#/, '');
+  if (VIEW_META[initialHash]) state.activeView = initialHash;
 
   bindEvents();
 
-  // Auto-unlock if passcode already validated in this browser tab session
   let saved = '';
-  try {
-    saved = sessionStorage.getItem(PASSCODE_SESSION_KEY) || '';
-  } catch {
-    saved = '';
-  }
-
+  try { saved = sessionStorage.getItem(PASSCODE_SESSION_KEY) || ''; } catch { saved = ''; }
   if (saved) {
     state.passcode = saved;
     showDashboard();

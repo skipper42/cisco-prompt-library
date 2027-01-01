@@ -1,11 +1,12 @@
 /**
- * Cisco AI Prompt Navigator — Dedicated Library Manager View & Native <dialog> Editor
+ * Cisco AI Prompt Navigator — Grafana Saga Library Manager View & Native <dialog> Editor
  */
 
-import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20261128e';
-import { icon } from './icons.js?v=20261128e';
-import { escapeHtml, showToast } from './webex.js?v=20261128e';
-import { trackPromptEvent } from './app-signals.js?v=20261128e';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20270101a';
+import { icon } from './icons.js?v=20270101a';
+import { escapeHtml, showToast } from './webex.js?v=20270101a';
+import { trackPromptEvent } from './app-signals.js?v=20270101a';
+import { openConfirmModal } from './grafana-ui.js?v=20270101a';
 
 class LibraryManager {
   constructor() {
@@ -18,6 +19,8 @@ class LibraryManager {
     this.editDialogEl = document.getElementById('edit-prompt-modal');
 
     document.getElementById('db-add-new-btn')?.addEventListener('click', () => this.openAddModal());
+    document.getElementById('close-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
+    document.getElementById('cancel-edit-prompt-btn')?.addEventListener('click', () => this.closeEditModal());
 
     document.getElementById('db-export-btn')?.addEventListener('click', () => {
       store.exportToJSON();
@@ -29,14 +32,16 @@ class LibraryManager {
     importInput?.addEventListener('change', (e) => this.handleFileImport(e));
 
     document.getElementById('db-reset-btn')?.addEventListener('click', () => {
-      if (confirm('Reset the prompt library back to factory defaults? All custom additions and edits will be cleared.')) {
-        store.resetToDefaults();
-        showToast('Library restored to factory defaults.', 'info');
-      }
-    });
-
-    this.editDialogEl?.addEventListener('click', (e) => {
-      if (e.target === this.editDialogEl) this.closeEditModal();
+      openConfirmModal({
+        title: 'Reset prompt library',
+        body: 'Restore factory curated prompts? All custom browser additions and edits will be cleared.',
+        confirmLabel: 'Reset defaults',
+        danger: true,
+        onConfirm: () => {
+          store.resetToDefaults();
+          showToast('Library restored to factory defaults.', 'info');
+        }
+      });
     });
 
     document.getElementById('edit-prompt-form')?.addEventListener('submit', (e) => this.handleSavePrompt(e));
@@ -66,7 +71,7 @@ class LibraryManager {
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="4" style="text-align:center;padding:36px 16px;color:var(--mds-text-muted);">
+          <td colspan="4" class="gf-state-box">
             No prompts match "${escapeHtml(this.searchTerm)}".
           </td>
         </tr>
@@ -78,24 +83,24 @@ class LibraryManager {
       const roleLabel = ROLE_SHORT_LABELS[p.role] || p.role || 'General';
       const customTag = p.is_custom ? '<span class="custom-tag">Custom</span>' : '';
       const connectors = Array.isArray(p.connectors) && p.connectors.length > 0
-        ? p.connectors.slice(0, 3).map(c => `<span class="connector-tag mono">${escapeHtml(c)}</span>`).join(' ')
-        : '<span style="color:var(--mds-text-muted);">—</span>';
+        ? p.connectors.slice(0, 3).map(c => `<span class="connector-tag gf-mono">${escapeHtml(c)}</span>`).join(' ')
+        : '<span style="color:var(--gf-text-muted);">None</span>';
 
       return `
-        <tr>
-          <td>
+        <tr data-gf-context="library-row" data-prompt-id="${escapeHtml(p.id)}">
+          <td data-sort-value="${escapeHtml(p.title)}">
             <div class="table-title">${escapeHtml(p.title)} ${customTag}</div>
             <div class="table-sub">${escapeHtml(p.category || 'General')}</div>
           </td>
-          <td style="color:var(--mds-text-secondary);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
-          <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${connectors}</div></td>
-          <td style="text-align:right;white-space:nowrap;">
+          <td data-sort-value="${escapeHtml(roleLabel)}" style="color:var(--gf-text-secondary);white-space:nowrap;">${escapeHtml(roleLabel)}</td>
+          <td><div class="prompt-card-connectors">${connectors}</div></td>
+          <td class="col-right" style="white-space:nowrap;">
             <div class="table-actions">
-              <button class="btn btn-secondary edit-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Edit prompt">
+              <button class="gf-btn edit-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Edit prompt">
                 ${icon('pencil', 13)}
                 <span>Edit</span>
               </button>
-              <button class="btn btn-danger-ghost btn-icon delete-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Delete prompt" aria-label="Delete prompt">
+              <button class="gf-icon-btn delete-prompt-btn" type="button" data-id="${escapeHtml(p.id)}" title="Delete prompt" aria-label="Delete prompt">
                 ${icon('trash', 14)}
               </button>
             </div>
@@ -112,11 +117,17 @@ class LibraryManager {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
         const target = store.getPromptById(id);
-        if (confirm('Delete this prompt from your browser library?')) {
-          store.deletePrompt(id);
-          if (target) trackPromptEvent('prompt_delete', target, 'library');
-          showToast('Prompt deleted.', 'info');
-        }
+        openConfirmModal({
+          title: 'Delete prompt',
+          body: `Remove "${target?.title || 'this prompt'}" from your local browser library?`,
+          confirmLabel: 'Delete',
+          danger: true,
+          onConfirm: () => {
+            store.deletePrompt(id);
+            if (target) trackPromptEvent('prompt_delete', target, 'library');
+            showToast('Prompt deleted.', 'info');
+          }
+        });
       });
     });
 
@@ -125,7 +136,7 @@ class LibraryManager {
 
   openAddModal() {
     this.editingPromptId = null;
-    document.getElementById('edit-modal-title').textContent = 'Add Prompt';
+    document.getElementById('edit-modal-title').textContent = 'Add prompt';
     document.getElementById('edit-prompt-title').value = '';
     document.getElementById('edit-prompt-role').value = CANONICAL_ROLES[1];
     document.getElementById('edit-prompt-category').value = '';
@@ -143,7 +154,7 @@ class LibraryManager {
     if (!prompt) return;
 
     this.editingPromptId = promptId;
-    document.getElementById('edit-modal-title').textContent = 'Edit Prompt';
+    document.getElementById('edit-modal-title').textContent = 'Edit prompt';
     document.getElementById('edit-prompt-title').value = prompt.title || '';
 
     const roleSelect = document.getElementById('edit-prompt-role');
@@ -189,7 +200,7 @@ class LibraryManager {
     const is_ae_top10 = document.getElementById('edit-prompt-ae').checked || role === 'Account Executive Spotlight';
 
     if (!title || !template) {
-      showToast('Title and Prompt Template are required.', 'error');
+      showToast('Title and prompt template are required.', 'error');
       return;
     }
 
@@ -223,9 +234,16 @@ class LibraryManager {
         if (!Array.isArray(parsed)) {
           throw new Error('JSON file must contain an array of prompt objects.');
         }
-        const merge = confirm('Click OK to merge imported prompts into your library.\nClick Cancel to replace the entire library.');
-        const count = store.importFromJSON(parsed, merge ? 'merge' : 'replace');
-        showToast(`Imported ${count} prompt${count === 1 ? '' : 's'}.`, 'success');
+        openConfirmModal({
+          title: 'Import prompts',
+          body: `Merge ${parsed.length} prompt(s) into your existing browser library?`,
+          confirmLabel: 'Merge prompts',
+          danger: false,
+          onConfirm: () => {
+            const count = store.importFromJSON(parsed, 'merge');
+            showToast(`Imported ${count} prompt${count === 1 ? '' : 's'}.`, 'success');
+          }
+        });
       } catch (err) {
         showToast(`Import failed: ${err.message}`, 'error', 4000);
       }

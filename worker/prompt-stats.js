@@ -460,8 +460,7 @@ function base64UrlEncode(input) {
 function pemToArrayBuffer(pem) {
   const normalized = String(pem || '')
     .replace(/\\n/g, '\n')
-    .replace(/-----BEGIN PRIVATE KEY-----/g, '')
-    .replace(/-----END PRIVATE KEY-----/g, '')
+    .replace(/-----+(?:BEGIN|END)[\sA-Z]+-----+/g, '')
     .replace(/\s+/g, '');
   const binary = atob(normalized);
   const bytes = new Uint8Array(binary.length);

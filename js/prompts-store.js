@@ -5,7 +5,7 @@
 const STORAGE_KEY_PROMPTS = 'cisco_prompts_custom_v1';
 const STORAGE_KEY_DELETED = 'cisco_prompts_deleted_v1';
 const STORAGE_KEY_PINNED = 'cisco_prompts_pinned_v1';
-export const STORAGE_KEY_THEME = 'magnetic-prompt-nav-theme';
+export const STORAGE_KEY_THEME = 'gf-theme';
 const STORAGE_KEY_RAIL = 'magnetic_prompt_nav_rail_v1';
 const STORAGE_KEY_SENDER = 'cisco_prompts_sender_v1';
 
