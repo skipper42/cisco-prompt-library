@@ -153,7 +153,11 @@ export default {
 
     let body;
     try {
-      body = await request.json();
+      const rawText = await request.text();
+      if (rawText.length > 16384) {
+        return new Response(null, { status: 413, headers: corsHeaders(origin) });
+      }
+      body = JSON.parse(rawText);
     } catch {
       return new Response(null, { status: 400, headers: corsHeaders(origin) });
     }

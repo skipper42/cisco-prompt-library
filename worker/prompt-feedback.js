@@ -65,7 +65,11 @@ export default {
 
     let data;
     try {
-      data = await request.json();
+      const rawText = await request.text();
+      if (rawText.length > 16384) {
+        return jsonResponse({ ok: false, error: 'Payload too large' }, 413, origin);
+      }
+      data = JSON.parse(rawText);
     } catch {
       return jsonResponse({ ok: false, error: 'Invalid JSON payload' }, 400, origin);
     }
@@ -77,7 +81,10 @@ export default {
 
     const mode = data.type === 'suggestion' ? 'suggestion' : 'feedback';
     const sender = cleanText(data.sender, 120) || 'Anonymous';
-    const pageUrl = cleanText(data.page_url, 240) || 'https://nav.yappit.org/';
+    const rawPageUrl = cleanText(data.page_url, 240);
+    const pageUrl = /^https:\/\/nav\.yappit\.org\/[A-Za-z0-9\-._~:/?#[\]@!$&'*+,;=%]*$/.test(rawPageUrl)
+      ? rawPageUrl
+      : 'https://nav.yappit.org/';
     let markdown = '';
 
     if (mode === 'suggestion') {

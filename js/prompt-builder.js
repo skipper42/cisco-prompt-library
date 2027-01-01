@@ -3,11 +3,11 @@
  * Freeform variable substitution with live preview, focus restoration & Webex handoff.
  */
 
-import { store } from './prompts-store.js?v=20270101a';
-import { feedbackDialog } from './feedback.js?v=20270101a';
-import { icon } from './icons.js?v=20270101a';
-import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20270101a';
-import { getDwellBucket, trackPromptEvent } from './app-signals.js?v=20270101a';
+import { store } from './prompts-store.js?v=20270101b';
+import { feedbackDialog } from './feedback.js?v=20270101b';
+import { icon } from './icons.js?v=20270101b';
+import { copyToClipboard, escapeHtml, getBotMeta, openWebexBot, showToast } from './webex.js?v=20270101b';
+import { getDwellBucket, trackPromptEvent } from './app-signals.js?v=20270101b';
 
 class PromptBuilder {
   constructor() {
@@ -183,7 +183,7 @@ class PromptBuilder {
         const displayVal = hasVal ? escapeHtml(val) : `{${key}}`;
         const cls = hasVal ? 'var-highlight' : 'var-highlight var-empty';
         const regex = new RegExp(`\\{${key}\\}`, 'g');
-        result = result.replace(regex, `<span class="${cls}">${displayVal}</span>`);
+        result = result.replace(regex, () => `<span class="${cls}">${displayVal}</span>`);
       }
       return result;
     }
@@ -191,7 +191,7 @@ class PromptBuilder {
     for (const [key, val] of Object.entries(this.fieldValues)) {
       const replacement = val && val.trim() !== '' ? val : `{${key}}`;
       const regex = new RegExp(`\\{${key}\\}`, 'g');
-      result = result.replace(regex, replacement);
+      result = result.replace(regex, () => replacement);
     }
     return result;
   }

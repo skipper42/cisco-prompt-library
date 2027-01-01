@@ -2,7 +2,7 @@
  * Cisco AI Prompt Navigator — Webex Protocol (MyAgent), Clipboard, HTML Escape & Grafana Toasts
  */
 
-import { showGrafanaToast } from './grafana-ui.js?v=20270101a';
+import { showGrafanaToast } from './grafana-ui.js?v=20270101b';
 
 export const MY_AGENT_BOT = {
   name: 'MyAgent',

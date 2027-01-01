@@ -3,7 +3,7 @@
  * Consumes passcode-gated https://nav.yappit.org/api/stats (0-second D1 + GA4 fallback)
  */
 
-import { icon, hydrateIcons } from './ui-icons.js?v=20270101a';
+import { icon, hydrateIcons } from './ui-icons.js?v=20270101b';
 import {
   bindContextMenus,
   bindDialogBackdrops,
@@ -18,7 +18,7 @@ import {
   initTimePicker,
   openMenuFromButton,
   showGrafanaToast
-} from '../../js/grafana-ui.js?v=20270101a';
+} from '../../js/grafana-ui.js?v=20270101b';
 
 const API_BASE = '/api/stats';
 const PASSCODE_SESSION_KEY = 'nav_analytics_passcode_v1';
@@ -323,6 +323,7 @@ function renderPromptTable() {
   const tbody = $('prompt-funnel-tbody');
   const rows = getFilteredFunnelRows();
   $('funnel-footer-count').textContent = `${formatNumber(rows.length)} prompt${rows.length === 1 ? '' : 's'}`;
+  document.querySelectorAll('#prompt-funnel-table thead th[aria-sort]').forEach(th => th.removeAttribute('aria-sort'));
 
   if (rows.length === 0) {
     const emptyMsg = state.promptSearch
@@ -764,14 +765,19 @@ function bindEvents() {
     };
   });
 
-  // Responsive chart resize
+  // Responsive chart resize (window resize + MegaMenu dock/undock + ?kiosk)
   let resizeTimer = null;
-  window.addEventListener('resize', () => {
+  const scheduleResize = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       Object.values(state.charts).forEach(c => c?.resize());
-    }, 120);
-  });
+    }, 100);
+  };
+  window.addEventListener('resize', scheduleResize);
+  const canvas = $('mainCanvas');
+  if (canvas && typeof ResizeObserver === 'function') {
+    new ResizeObserver(scheduleResize).observe(canvas);
+  }
 
   window.addEventListener('hashchange', () => {
     const h = (window.location.hash || '').replace(/^#/, '');
@@ -812,6 +818,10 @@ function init() {
       { value: '90d', label: 'Last 90 days' }
     ],
     onChange: (val) => {
+      if (state.activeView) {
+        const sp = new URLSearchParams(window.location.search);
+        window.history.replaceState(null, '', `?${sp.toString()}#${state.activeView}`);
+      }
       const nextDays = RANGE_TO_DAYS[val] || 28;
       if (nextDays !== state.days) {
         state.days = nextDays;

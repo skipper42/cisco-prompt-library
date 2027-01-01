@@ -5,12 +5,12 @@
  * ?kiosk mode, ? keyboard shortcuts, and 100% preserved D1 + GA4 telemetry.
  */
 
-import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20270101a';
-import { promptBuilder } from './prompt-builder.js?v=20270101a';
-import { feedbackDialog } from './feedback.js?v=20270101a';
-import { libraryManager } from './editor.js?v=20270101a';
-import { hydrateIcons, icon } from './icons.js?v=20270101a';
-import { copyToClipboard, escapeHtml, openWebexBot, showToast } from './webex.js?v=20270101a';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20270101b';
+import { promptBuilder } from './prompt-builder.js?v=20270101b';
+import { feedbackDialog } from './feedback.js?v=20270101b';
+import { libraryManager } from './editor.js?v=20270101b';
+import { hydrateIcons, icon } from './icons.js?v=20270101b';
+import { copyToClipboard, escapeHtml, openWebexBot, showToast } from './webex.js?v=20270101b';
 import {
   initAnalytics,
   trackFilterApply,
@@ -19,7 +19,7 @@ import {
   trackSearch,
   trackThemeToggle,
   trackViewChange
-} from './app-signals.js?v=20270101a';
+} from './app-signals.js?v=20270101b';
 import {
   bindContextMenus,
   bindDialogBackdrops,
@@ -30,7 +30,7 @@ import {
   initMegaMenu,
   initSortableTables,
   openMenuFromButton
-} from './grafana-ui.js?v=20270101a';
+} from './grafana-ui.js?v=20270101b';
 
 const VIEW_META = {
   spotlight: {
@@ -66,18 +66,16 @@ class App {
     hydrateIcons(document);
     initAnalytics();
 
+    let themeBooted = false;
     initGrafanaTheme({
       storageKey: 'gf-theme',
       defaultMode: 'dark',
       onChange: (mode) => {
         const iconEl = document.getElementById('theme-icon');
         if (iconEl) iconEl.innerHTML = icon(mode === 'dark' ? 'sun' : 'moon', 16);
+        if (themeBooted) trackThemeToggle(mode);
+        themeBooted = true;
       }
-    });
-
-    document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      trackThemeToggle(next);
     });
 
     this.megaMenu = initMegaMenu({
@@ -123,6 +121,7 @@ class App {
         e.preventDefault();
         const role = roleEl.getAttribute('data-role-nav');
         this.selectedRole = role || 'all';
+        window.history.replaceState(null, '', `#role=${encodeURIComponent(this.selectedRole)}`);
         this.setView('catalog', false, 'role_tree');
         trackRoleTab(this.selectedRole);
         this.render();
@@ -298,6 +297,7 @@ class App {
       return;
     }
     const view = VIEW_META[hash] ? hash : 'spotlight';
+    if (view === 'catalog') this.selectedRole = 'all';
     this.setView(view, false, 'hash', track);
   }
 

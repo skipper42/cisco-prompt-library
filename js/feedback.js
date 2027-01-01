@@ -3,9 +3,9 @@
  * Posts JSON to the same-origin Cloudflare Worker (/api/feedback -> Webex Space).
  */
 
-import { store } from './prompts-store.js?v=20270101a';
-import { getBotMeta, showToast } from './webex.js?v=20270101a';
-import { trackFeedback, trackFeedbackOpen } from './app-signals.js?v=20270101a';
+import { store } from './prompts-store.js?v=20270101b';
+import { getBotMeta, showToast } from './webex.js?v=20270101b';
+import { trackFeedback, trackFeedbackOpen } from './app-signals.js?v=20270101b';
 
 const FEEDBACK_ENDPOINT =
   window.location.hostname === 'nav.yappit.org'
@@ -27,11 +27,6 @@ class FeedbackDialog {
 
     document.getElementById('close-feedback-btn')?.addEventListener('click', () => this.close());
     document.getElementById('cancel-feedback-btn')?.addEventListener('click', () => this.close());
-
-    // Backdrop click dismissal
-    this.dialogEl.addEventListener('click', (e) => {
-      if (e.target === this.dialogEl) this.close();
-    });
 
     this.dialogEl.addEventListener('close', () => {
       const trigger = this.triggerEl;

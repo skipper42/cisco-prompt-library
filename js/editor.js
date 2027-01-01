@@ -2,11 +2,11 @@
  * Cisco AI Prompt Navigator — Grafana Saga Library Manager View & Native <dialog> Editor
  */
 
-import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20270101a';
-import { icon } from './icons.js?v=20270101a';
-import { escapeHtml, showToast } from './webex.js?v=20270101a';
-import { trackPromptEvent } from './app-signals.js?v=20270101a';
-import { openConfirmModal } from './grafana-ui.js?v=20270101a';
+import { CANONICAL_ROLES, ROLE_SHORT_LABELS, store } from './prompts-store.js?v=20270101b';
+import { icon } from './icons.js?v=20270101b';
+import { escapeHtml, showToast } from './webex.js?v=20270101b';
+import { trackPromptEvent } from './app-signals.js?v=20270101b';
+import { openConfirmModal } from './grafana-ui.js?v=20270101b';
 
 class LibraryManager {
   constructor() {
